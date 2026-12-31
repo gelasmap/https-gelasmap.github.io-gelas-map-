@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="ka">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Gela's MAP — ფურიეს მწკრივი</title>
+  <style>
+    :root { --bg:#0f172a; --panel:#1e293b; --text:#f8fafc; --muted:#94a3b8; --accent:#38bdf8; --wave:#22c55e; }
+    * { box-sizing:border-box; font-family:system-ui,-apple-system,sans-serif; }
+    body { margin:0; background:var(--bg); color:var(--text); display:flex; flex-direction:column; align-items:center; min-height:100vh; padding:20px; gap:14px; }
+    h1 { margin:0; font-size:1.5rem; text-align:center; }
+    .subtitle { color:var(--muted); font-size:0.95rem; text-align:center; }
+    .card { width:100%; max-width:980px; background:var(--panel); border-radius:14px; padding:16px; box-shadow:0 12px 30px rgba(0,0,0,0.35); }
+    canvas { width:100%; height:350px; display:block; background:#020617; border-radius:10px; }
+    .controls { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:14px; margin-top:14px; }
+    label { display:flex; flex-direction:column; gap:6px; font-size:0.9rem; color:var(--muted); }
+    select { padding:7px 10px; border-radius:8px; background:#0f172a; color:var(--text); border:1px solid #334155; }
+    .actions { display:flex; flex-wrap:wrap; gap:10px; margin-top:14px; align-items:center; }
+    button { background:var(--accent); color:#0f172a; border:none; padding:9px 15px; border-radius:8px; font-weight:600; cursor:pointer; }
+    a.nav { color:var(--accent); text-decoration:none; font-size:0.92rem; }
+  </style>
+</head>
+<body>
+  <h1>ფურიეს მწკრივი და მბრუნავი ეპიციკლები</h1>
+  <div class="subtitle">პერიოდული სიგნალის აწყობა ჰარმონიკების ჯამით</div>
+  <div class="card">
+    <canvas id="fourierCanvas" width="940" height="350"></canvas>
+    <div class="controls">
+      <label>
+        <span>ტალღის ფორმა</span>
+        <select id="waveType">
+          <option value="square">მართკუთხა (Square)</option>
+          <option value="saw">ხერხისებრი (Sawtooth)</option>
+          <option value="tri">სამკუთხა (Triangle)</option>
+        </select>
+      </label>
+      <label>
+        <span>ჰარმონიკების რაოდენობა (N): <strong id="nVal">7</strong></span>
+        <input id="nSlider" type="range" min="1" max="30" step="1" value="7" />
+      </label>
+    </div>
+    <div class="actions">
+      <button id="toggleBtn">პაუზა</button>
+      <a class="nav" href="index.html">← მთავარი</a>
+      <a class="nav" href="taylor.html">← ტეილორის მწკრივი</a>
+    </div>
+  </div>
+  <script>
+    const canvas = document.getElementById("fourierCanvas");
+    const ctx = canvas.getContext("2d");
+    const waveType = document.getElementById("waveType");
+    const nSlider = document.getElementById("nSlider");
+    const nVal = document.getElementById("nVal");
+    const toggleBtn = document.getElementById("toggleBtn");
+    let running = true, phase = 0;
+    const trail = [];
+
+    toggleBtn.addEventListener("click", () => { running = !running; toggleBtn.textContent = running ? "პაუზა" : "გაშვება"; });
+
+    function harmonic(type, k, t) {
+      const n = k + 1;
+      if (type === "square") {
+        const m = 2 * k + 1;
+        return { freq: m, amp: 4 / (Math.PI * m), phase: 0 };
+      }
+      if (type === "saw") {
+        return { freq: n, amp: (2 / Math.PI) * (k % 2 ? -1 : 1) / n, phase: 0 };
+      }
+      const m = 2 * k + 1;
+      return { freq: m, amp: (8 / (Math.PI * Math.PI)) * (k % 2 ? -1 : 1) / (m * m), phase: 0 };
+    }
+
+    function render() {
+      const type = waveType.value;
+      const N = Number(nSlider.value);
+      nVal.textContent = String(N);
+
+      const W = canvas.width, H = canvas.height;
+      ctx.clearRect(0, 0, W, H);
+
+      let x = 210, y = H / 2;
+      const scale = 88;
+      for (let k = 0; k < N; k++) {
+        const h = harmonic(type, k, phase);
+        const r = Math.abs(h.amp) * scale;
+        const prevX = x, prevY = y;
+        const angle = h.freq * phase + (h.amp < 0 ? Math.PI : 0);
+        x += r * Math.cos(angle);
+        y += r * Math.sin(angle);
+
+        ctx.strokeStyle = "rgba(148,163,184,0.35)"; ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.arc(prevX, prevY, r, 0, Math.PI * 2); ctx.stroke();
+
+        ctx.strokeStyle = "#38bdf8";
+        ctx.beginPath(); ctx.moveTo(prevX, prevY); ctx.lineTo(x, y); ctx.stroke();
+      }
+
+      trail.unshift(y);
+      if (trail.length > W - 360) trail.pop();
+
+      ctx.strokeStyle = "rgba(148,163,184,0.5)";
+      ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(360, trail[0]); ctx.stroke();
+
+      ctx.strokeStyle = "#22c55e"; ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      for (let i = 0; i < trail.length; i++) {
+        const px = 360 + i;
+        if (i === 0) ctx.moveTo(px, trail[i]); else ctx.lineTo(px, trail[i]);
+      }
+      ctx.stroke();
+
+      if (running) phase += 0.025;
+      requestAnimationFrame(render);
+    }
+    render();
+  </script>
+</body>
+</html>
