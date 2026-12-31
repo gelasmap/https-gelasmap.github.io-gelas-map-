@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="ka">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Gela's MAP — დიფუზიის სიმულაცია</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #1e293b;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --particle: #fbbf24;
+      --theory: #22c55e;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-height: 100vh;
+      padding: 20px;
+      gap: 16px;
+    }
+    h1 { margin: 0; font-size: 1.5rem; text-align: center; }
+    .subtitle { color: var(--muted); font-size: 0.95rem; text-align: center; max-width: 860px; }
+    .card {
+      width: 100%;
+      max-width: 980px;
+      background: var(--panel);
+      border-radius: 14px;
+      padding: 16px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
+    }
+    .grid-canvas {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: 14px;
+    }
+    canvas {
+      width: 100%;
+      height: 310px;
+      display: block;
+      background: #020617;
+      border-radius: 10px;
+    }
+    .controls {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));
+      gap: 14px;
+      margin-top: 14px;
+    }
+    label {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 0.9rem;
+      color: var(--muted);
+    }
+    label span strong { color: var(--text); }
+    .readout {
+      margin-top: 12px;
+      font-size: 0.9rem;
+      color: var(--muted);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px;
+    }
+    .readout strong { color: var(--accent); }
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 14px;
+      align-items: center;
+    }
+    button {
+      background: var(--accent);
+      color: #0f172a;
+      border: none;
+      padding: 9px 16px;
+      border-radius: 8px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button.secondary {
+      background: #334155;
+      color: var(--text);
+    }
+    a.nav {
+      color: var(--accent);
+      text-decoration: none;
+      font-size: 0.92rem;
+    }
+  </style>
+</head>
+<body>
+  <h1>დიფუზია და კონცენტრაციის პროფილი</h1>
+  <div class="subtitle">
+    \(\frac{\partial c}{\partial t} = D \nabla^2 c\) — ნაწილაკების შემთხვევითი ხეტიალი (მარცხნივ) და \(x\)-ღერძზე კონცენტრაციის განაწილება (მარჯვნივ)
+  </div>
+
+  <div class="card">
+    <div class="grid-canvas">
+      <canvas id="boxCanvas" width="460" height="310"></canvas>
+      <canvas id="profileCanvas" width="460" height="310"></canvas>
+    </div>
+
+    <div class="controls">
+      <label>
+        <span>დიფუზიის კოეფიციენტი (D): <strong id="dVal">1.5</strong></span>
+        <input id="dSlider" type="range" min="0.2" max="5.0" step="0.1" value="1.5" />
+      </label>
+      <label>
+        <span>ნაწილაკების რაოდენობა (N): <strong id="nVal">600</strong></span>
+        <input id="nSlider" type="range" min="150" max="1500" step="50" value="600" />
+      </label>
+      <label>
+        <span>საწყისი წყარო: <strong id="modeVal">ცენტრალური ზოლი</strong></span>
+        <select id="modeSelect" style="padding:7px;border-radius:8px;background:#0f172a;color:#f8fafc;border:1px solid #334155;">
+          <option value="center">ცენტრალური ზოლი</option>
+          <option value="left">მარცხენა ნახევარი</option>
+        </select>
+      </label>
+    </div>
+
+    <div class="readout">
+      <span>დრო: <strong id="timeLabel">0.0 s</strong></span>
+      <span>\(\langle \Delta x^2 \rangle\): <strong id="msdLabel">0.00</strong></span>
+      <span style="color:var(--theory);">მწვანე: გარკვეული საწყისი იმპულსის თეორიული კონტური</span>
+    </div>
+
+    <div class="actions">
+      <button id="toggleBtn">პაუზა</button>
+      <button id="resetBtn" class="secondary">რესეტი</button>
+      <a class="nav" href="index.html">← სხეულის გასროლა</a>
+      <a class="nav" href="pendulum.html">← ქანქარა</a>
+      <a class="nav" href="waves.html">← მდგარი ტალღები</a>
+      <a class="nav" href="oscillator.html">← ჰარმონიული რხევა</a>
+    </div>
+  </div>
+
+  <script>
+    const boxCanvas = document.getElementById("boxCanvas");
+    const profileCanvas = document.getElementById("profileCanvas");
+    const bCtx = boxCanvas.getContext("2d");
+    const pCtx = profileCanvas.getContext("2d");
+
+    const dSlider = document.getElementById("dSlider");
+    const nSlider = document.getElementById("nSlider");
+    const modeSelect = document.getElementById("modeSelect");
+    const dVal = document.getElementById("dVal");
+    const nVal = document.getElementById("nVal");
+    const modeVal = document.getElementById("modeVal");
+    const timeLabel = document.getElementById("timeLabel");
+    const msdLabel = document.getElementById("msdLabel");
+    const toggleBtn = document.getElementById("toggleBtn");
+    const resetBtn = document.getElementById("resetBtn");
+
+    const W = boxCanvas.width;
+    const H = boxCanvas.height;
+    const bins = 24;
+
+    let running = true;
+    let simTime = 0;
+    let particles = [];
+
+    function randn() {
+      let u = 0, v = 0;
+      while (u === 0) u = Math.random();
+      while (v === 0) v = Math.random();
+      return Math.sqrt(-2.0 * Math.log(u)) * Math.cos(2.0 * Math.PI * v);
+    }
+
+    function initParticles() {
+      const N = Number(nSlider.value);
+      const mode = modeSelect.value;
+      particles = [];
+      simTime = 0;
+
+      for (let i = 0; i < N; i++) {
+        let x0;
+        if (mode === "center") {
+          x0 = W * 0.5 + randn() * 14;
+          x0 = Math.max(10, Math.min(W - 10, x0));
+        } else {
+          x0 = Math.random() * (W * 0.45) + 8;
+        }
+        const y0 = Math.random() * (H - 16) + 8;
+        particles.push({ x: x0, y: y0, x0 });
+      }
+      modeVal.textContent = mode === "center" ? "ცენტრალური ზოლი" : "მარცხენა ნახევარი";
+    }
+
+    toggleBtn.addEventListener("click", () => {
+      running = !running;
+      toggleBtn.textContent = running ? "პაუზა" : "გაშვება";
+    });
+
+    resetBtn.addEventListener("click", initParticles);
+    nSlider.addEventListener("change", initParticles);
+    modeSelect.addEventListener("change", initParticles);
+
+    function step(D, dt) {
+      const sigma = Math.sqrt(2 * D * dt) * 18;
+      for (const p of particles) {
+        p.x += randn() * sigma;
+        p.y += randn() * sigma;
+
+        if (p.x < 4) { p.x = 4; }
+        if (p.x > W - 4) { p.x = W - 4; }
+        if (p.y < 4) { p.y = 4; }
+        if (p.y > H - 4) { p.y = H - 4; }
+      }
+      simTime += dt;
+    }
+
+    function render() {
+      const D = Number(dSlider.value);
+      const N = particles.length;
+      dVal.textContent = D.toFixed(1);
+      nVal.textContent = N;
+
+      if (running) {
+        step(D, 0.04);
+      }
+
+      // 1. ნაწილაკების ყუთი
+      bCtx.clearRect(0, 0, W, H);
+      bCtx.strokeStyle = "#334155";
+      bCtx.strokeRect(1, 1, W - 2, H - 2);
+
+      bCtx.fillStyle = "rgba(251, 191, 36, 0.85)";
+      for (const p of particles) {
+        bCtx.fillRect(p.x - 1.5, p.y - 1.5, 3, 3);
+      }
+
+      // 2. კონცენტრაციის ჰისტოგრამა x-ღერძზე
+      const hist = new Array(bins).fill(0);
+      let sumSq = 0;
+      for (const p of particles) {
+        const idx = Math.min(bins - 1, Math.max(0, Math.floor((p.x / W) * bins)));
+        hist[idx]++;
+        const dx = (p.x - p.x0) / W;
+        sumSq += dx * dx;
+      }
+
+      const pw = profileCanvas.width;
+      const ph = profileCanvas.height;
+      pCtx.clearRect(0, 0, pw, ph);
+
+      pCtx.fillStyle = "#94a3b8";
+      pCtx.font = "12px system-ui, sans-serif";
+      pCtx.fillText("კონცენტრაცია c(x, t) — ჰისტოგრამა", 14, 20);
+
+      const padX = 24;
+      const padBottom = 30;
+      const plotW = pw - padX * 2;
+      const plotH = ph - padBottom - 36;
+      const barW = plotW / bins;
+      const maxCount = Math.max(1, N * 0.25);
+
+      for (let i = 0; i < bins; i++) {
+        const hBar = Math.min(plotH, (hist[i] / maxCount) * plotH);
+        const bx = padX + i * barW;
+        const by = ph - padBottom - hBar;
+        pCtx.fillStyle = "rgba(56, 189, 248, 0.72)";
+        pCtx.fillRect(bx + 1, by, Math.max(1, barW - 2), hBar);
+      }
+
+      // თეორიული გაუსის კონტური (ცენტრალური იმპულსის შემთხვევისთვის)
+      if (modeSelect.value === "center") {
+        const sigmaPx = Math.max(14, Math.sqrt(14 * 14 + 2 * D * simTime * 18 * 18));
+        pCtx.strokeStyle = "#22c55e";
+        pCtx.lineWidth = 2.2;
+        pCtx.beginPath();
+        for (let px = 0; px <= plotW; px += 4) {
+          const xCoord = padX + px;
+          const norm = Math.exp(-0.5 * Math.pow((xCoord - pw / 2) / sigmaPx, 2));
+          const py = ph - padBottom - norm * (plotH * 0.85);
+          if (px === 0) pCtx.moveTo(xCoord, py);
+          else pCtx.lineTo(xCoord, py);
+        }
+        pCtx.stroke();
+      }
+
+      // ღერძი
+      pCtx.strokeStyle = "#475569";
+      pCtx.beginPath();
+      pCtx.moveTo(padX, ph - padBottom);
+      pCtx.lineTo(pw - padX, ph - padBottom);
+      pCtx.stroke();
+
+      timeLabel.textContent = `${simTime.toFixed(1)} s`;
+      msdLabel.textContent = (sumSq / Math.max(1, N)).toFixed(4);
+
+      requestAnimationFrame(render);
+    }
+
+    initParticles();
+    render();
+  </script>
+</body>
+</html>
