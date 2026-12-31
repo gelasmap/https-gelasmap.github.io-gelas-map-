@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="ka">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Gela's MAP — კონუსური კვეთები</title>
+  <style>
+    :root { --bg:#0f172a; --panel:#1e293b; --text:#f8fafc; --muted:#94a3b8; --accent:#38bdf8; --focus:#f97316; --dir:#22c55e; }
+    * { box-sizing:border-box; font-family:system-ui,-apple-system,sans-serif; }
+    body { margin:0; background:var(--bg); color:var(--text); display:flex; flex-direction:column; align-items:center; min-height:100vh; padding:20px; gap:14px; }
+    h1 { margin:0; font-size:1.5rem; text-align:center; }
+    .subtitle { color:var(--muted); font-size:0.95rem; text-align:center; }
+    .card { width:100%; max-width:980px; background:var(--panel); border-radius:14px; padding:16px; box-shadow:0 12px 30px rgba(0,0,0,0.35); }
+    canvas { width:100%; height:370px; display:block; background:#020617; border-radius:10px; }
+    .controls { display:grid; grid-template-columns:repeat(auto-fit,minmax(210px,1fr)); gap:14px; margin-top:14px; }
+    label { display:flex; flex-direction:column; gap:6px; font-size:0.9rem; color:var(--muted); }
+    .readout { margin-top:12px; font-size:0.92rem; color:var(--muted); display:flex; flex-wrap:wrap; gap:18px; }
+    .actions { display:flex; flex-wrap:wrap; gap:10px; margin-top:14px; align-items:center; }
+    button { background:var(--accent); color:#0f172a; border:none; padding:9px 15px; border-radius:8px; font-weight:600; cursor:pointer; }
+    a.nav { color:var(--accent); text-decoration:none; font-size:0.92rem; }
+  </style>
+</head>
+<body>
+  <h1>კონუსური კვეთები და ექსცენტრისიტეტი (e)</h1>
+  <div class="subtitle">პოლარული განტოლება: r = p / (1 + e · cos θ) — ფოკუს-დირექტრისული განმარტება</div>
+  <div class="card">
+    <canvas id="conicsCanvas" width="940" height="370"></canvas>
+    <div class="controls">
+      <label>
+        <span>ექსცენტრისიტეტი (e): <strong id="eVal">0.60</strong></span>
+        <input id="eSlider" type="range" min="0" max="2.2" step="0.05" value="0.60" />
+      </label>
+      <label>
+        <span>პარამეტრი (p): <strong id="pVal">90</strong> px</span>
+        <input id="pSlider" type="range" min="40" max="160" step="5" value="90" />
+      </label>
+    </div>
+    <div class="readout">
+      <span>ტიპი: <strong id="typeOut">ელიფსი (0 &lt; e &lt; 1)</strong></span>
+      <span style="color:var(--focus);">● ფოკუსი F</span>
+      <span style="color:var(--dir);">— დირექტრისა</span>
+    </div>
+    <div class="actions">
+      <button id="sweepBtn">e-ს ავტო-ცვლილება</button>
+      <a class="nav" href="index.html">← მთავარი</a>
+      <a class="nav" href="spherical.html">← სფერული ტრიგონომეტრია</a>
+    </div>
+  </div>
+  <script>
+    const canvas = document.getElementById("conicsCanvas");
+    const ctx = canvas.getContext("2d");
+    const eSlider = document.getElementById("eSlider");
+    const pSlider = document.getElementById("pSlider");
+    const eVal = document.getElementById("eVal");
+    const pVal = document.getElementById("pVal");
+    const typeOut = document.getElementById("typeOut");
+    const sweepBtn = document.getElementById("sweepBtn");
+    let sweeping = false, dir = 1;
+
+    sweepBtn.addEventListener("click", () => { sweeping = !sweeping; sweepBtn.textContent = sweeping ? "გაჩერება" : "e-ს ავტო-ცვლილება"; });
+
+    function render() {
+      if (sweeping) {
+        let e = Number(eSlider.value) + dir * 0.012;
+        if (e >= 2.2) { e = 2.2; dir = -1; }
+        if (e <= 0) { e = 0; dir = 1; }
+        eSlider.value = e.toFixed(2);
+      }
+      const e = Number(eSlider.value), p = Number(pSlider.value);
+      eVal.textContent = e.toFixed(2); pVal.textContent = String(p);
+
+      if (e < 0.01) typeOut.textContent = "წრეწირი (e = 0)";
+      else if (e < 0.98) typeOut.textContent = "ელიფსი (0 < e < 1)";
+      else if (e <= 1.03) typeOut.textContent = "პარაბოლა (e ≈ 1)";
+      else typeOut.textContent = "ჰიპერბოლა (e > 1)";
+
+      const W = canvas.width, H = canvas.height, fx = W * 0.52, fy = H * 0.5;
+      ctx.clearRect(0, 0, W, H);
+
+      ctx.strokeStyle = "#334155"; ctx.beginPath(); ctx.moveTo(0, fy); ctx.lineTo(W, fy); ctx.stroke();
+
+      if (e > 0.02) {
+        const dx = p / e;
+        ctx.strokeStyle = "#22c55e"; ctx.lineWidth = 2; ctx.beginPath();
+        ctx.moveTo(fx + dx, 20); ctx.lineTo(fx + dx, H - 20); ctx.stroke();
+      }
+
+      ctx.strokeStyle = "#38bdf8"; ctx.lineWidth = 2.8; ctx.beginPath();
+      let started = false;
+      for (let i = 0; i <= 1440; i++) {
+        const th = (i / 1440) * Math.PI * 4 - Math.PI * 2;
+        const denom = 1 + e * Math.cos(th);
+        if (denom <= 0.04) { started = false; continue; }
+        const r = p / denom;
+        if (r > 1200) { started = false; continue; }
+        const x = fx + r * Math.cos(th), y = fy - r * Math.sin(th);
+        if (!started) { ctx.moveTo(x, y); started = true; } else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+
+      ctx.fillStyle = "#f97316"; ctx.beginPath(); ctx.arc(fx, fy, 6, 0, Math.PI * 2); ctx.fill();
+      requestAnimationFrame(render);
+    }
+    render();
+  </script>
+</body>
+</html>
