@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="ka">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Gela's MAP — ქაოსი და პეპლის ეფექტი (ლორენცის ატრაქტორი)</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #1e293b;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --twin: #f97316;
+      --ok: #22c55e;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-height: 100vh;
+      padding: 20px;
+      gap: 16px;
+    }
+    h1 { margin: 0; font-size: 1.5rem; text-align: center; }
+    .subtitle { color: var(--muted); font-size: 0.95rem; text-align: center; max-width: 900px; }
+    .card {
+      width: 100%;
+      max-width: 980px;
+      background: var(--panel);
+      border-radius: 14px;
+      padding: 16px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
+    }
+    canvas {
+      width: 100%;
+      height: 410px;
+      display: block;
+      background: #020617;
+      border-radius: 10px;
+    }
+    .controls {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(195px, 1fr));
+      gap: 14px;
+      margin-top: 14px;
+    }
+    label {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 0.9rem;
+      color: var(--muted);
+    }
+    label span strong { color: var(--text); }
+    .readout {
+      margin-top: 12px;
+      font-size: 0.92rem;
+      color: var(--muted);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 18px;
+    }
+    .readout .a { color: var(--accent); }
+    .readout .b { color: var(--twin); }
+    .readout .d { color: var(--ok); }
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 14px;
+      align-items: center;
+    }
+    button {
+      background: var(--accent);
+      color: #0f172a;
+      border: none;
+      padding: 9px 16px;
+      border-radius: 8px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button.secondary {
+      background: #334155;
+      color: var(--text);
+    }
+    a.nav {
+      color: var(--accent);
+      text-decoration: none;
+      font-size: 0.92rem;
+    }
+  </style>
+</head>
+<body>
+  <h1>ქაოსი და პეპლის ეფექტი (ლორენცის ატრაქტორი)</h1>
+  <div class="subtitle">
+    ორი ტრაექტორია საწყისი სხვაობით Δx₀ = 0.0001 — დეტერმინისტული სისტემის არაპროგნოზირებადი გაშლა
+  </div>
+
+  <div class="card">
+    <canvas id="chaosCanvas" width="940" height="410"></canvas>
+
+    <div class="controls">
+      <label>
+        <span>რეჟიმის პარამეტრი (ρ): <strong id="rhoVal">28.0</strong></span>
+        <input id="rhoSlider" type="range" min="10" max="42" step="0.5" value="28.0" />
+      </label>
+      <label>
+        <span>პრანდტლის რიცხვი (σ): <strong id="sigmaVal">10.0</strong></span>
+        <input id="sigmaSlider" type="range" min="4" max="20" step="0.5" value="10.0" />
+      </label>
+      <label>
+        <span>ბრუნვის კუთხე: <strong id="rotVal">28°</strong></span>
+        <input id="rotSlider" type="range" min="-90" max="90" step="2" value="28" />
+      </label>
+      <label>
+        <span>კვალის სიგრძე: <strong id="trailVal">520</strong></span>
+        <input id="trailSlider" type="range" min="120" max="1200" step="40" value="520" />
+      </label>
+    </div>
+
+    <div class="readout">
+      <span class="a">● ტრაექტორია A (საწყისი)</span>
+      <span class="b">● ტრაექტორია B (+0.0001)</span>
+      <span>მანძილი |A − B|: <strong class="d" id="distLabel">0.0001</strong></span>
+      <span>დრო: <strong id="timeLabel">0.0 s</strong></span>
+    </div>
+
+    <div class="actions">
+      <button id="toggleBtn">პაუზა</button>
+      <button id="resetBtn" class="secondary">რესეტი</button>
+      <a class="nav" href="index.html">← სხეულის გასროლა</a>
+      <a class="nav" href="pendulum.html">← ქანქარა</a>
+      <a class="nav" href="waves.html">← მდგარი ტალღები</a>
+      <a class="nav" href="oscillator.html">← ჰარმონიული რხევა</a>
+      <a class="nav" href="diffusion.html">← დიფუზია</a>
+      <a class="nav" href="doppler.html">← დოპლერი</a>
+      <a class="nav" href="earthquake.html">← მიწისძვრა</a>
+      <a class="nav" href="riemann.html">← რიმანის ჯამი</a>
+    </div>
+  </div>
+
+  <script>
+    const canvas = document.getElementById("chaosCanvas");
+    const ctx = canvas.getContext("2d");
+
+    const rhoSlider = document.getElementById("rhoSlider");
+    const sigmaSlider = document.getElementById("sigmaSlider");
+    const rotSlider = document.getElementById("rotSlider");
+    const trailSlider = document.getElementById("trailSlider");
+
+    const rhoVal = document.getElementById("rhoVal");
+    const sigmaVal = document.getElementById("sigmaVal");
+    const rotVal = document.getElementById("rotVal");
+    const trailVal = document.getElementById("trailVal");
+
+    const distLabel = document.getElementById("distLabel");
+    const timeLabel = document.getElementById("timeLabel");
+
+    const toggleBtn = document.getElementById("toggleBtn");
+    const resetBtn = document.getElementById("resetBtn");
+
+    const beta = 8 / 3;
+    let running = true;
+    let simTime = 0;
+
+    let stateA = { x: 0.1, y: 0.0, z: 0.0 };
+    let stateB = { x: 0.1001, y: 0.0, z: 0.0 };
+    let trailA = [];
+    let trailB = [];
+
+    function resetChaos() {
+      simTime = 0;
+      stateA = { x: 0.1, y: 0.0, z: 0.0 };
+      stateB = { x: 0.1001, y: 0.0, z: 0.0 };
+      trailA = [{ ...stateA }];
+      trailB = [{ ...stateB }];
+    }
+
+    toggleBtn.addEventListener("click", () => {
+      running = !running;
+      toggleBtn.textContent = running ? "პაუზა" : "გაშვება";
+    });
+
+    resetBtn.addEventListener("click", resetChaos);
+
+    function lorenzDeriv(s, sigma, rho) {
+      return {
+        x: sigma * (s.y - s.x),
+        y: s.x * (rho - s.z) - s.y,
+        z: s.x * s.y - beta * s.z
+      };
+    }
+
+    function stepRK4(s, dt, sigma, rho) {
+      const k1 = lorenzDeriv(s, sigma, rho);
+      const s2 = { x: s.x + 0.5 * dt * k1.x, y: s.y + 0.5 * dt * k1.y, z: s.z + 0.5 * dt * k1.z };
+      const k2 = lorenzDeriv(s2, sigma, rho);
+      const s3 = { x: s.x + 0.5 * dt * k2.x, y: s.y + 0.5 * dt * k2.y, z: s.z + 0.5 * dt * k2.z };
+      const k3 = lorenzDeriv(s3, sigma, rho);
+      const s4 = { x: s.x + dt * k3.x, y: s.y + dt * k3.y, z: s.z + dt * k3.z };
+      const k4 = lorenzDeriv(s4, sigma, rho);
+
+      return {
+        x: s.x + (dt / 6) * (k1.x + 2 * k2.x + 2 * k3.x + k4.x),
+        y: s.y + (dt / 6) * (k1.y + 2 * k2.y + 2 * k3.y + k4.y),
+        z: s.z + (dt / 6) * (k1.z + 2 * k2.z + 2 * k3.z + k4.z)
+      };
+    }
+
+    function project(pt, angleRad, cx, cy, scale) {
+      const xr = pt.x * Math.cos(angleRad) - pt.y * Math.sin(angleRad);
+      const yr = pt.x * Math.sin(angleRad) + pt.y * Math.cos(angleRad);
+      const zCentered = pt.z - 25;
+      return {
+        x: cx + xr * scale,
+        y: cy - (zCentered * 0.85 + yr * 0.32) * scale
+      };
+    }
+
+    function drawTrail(points, color, width, angleRad, cx, cy, scale) {
+      if (points.length < 2) return;
+      ctx.strokeStyle = color;
+      ctx.lineWidth = width;
+      ctx.beginPath();
+      points.forEach((pt, idx) => {
+        const p = project(pt, angleRad, cx, cy, scale);
+        if (idx === 0) ctx.moveTo(p.x, p.y);
+        else ctx.lineTo(p.x, p.y);
+      });
+      ctx.stroke();
+    }
+
+    function render() {
+      const rho = Number(rhoSlider.value);
+      const sigma = Number(sigmaSlider.value);
+      const rotDeg = Number(rotSlider.value);
+      const maxTrail = Number(trailSlider.value);
+
+      rhoVal.textContent = rho.toFixed(1);
+      sigmaVal.textContent = sigma.toFixed(1);
+      rotVal.textContent = `${rotDeg}°`;
+      trailVal.textContent = String(maxTrail);
+
+      if (running) {
+        const sub = 3;
+        const dt = 0.005;
+        for (let i = 0; i < sub; i++) {
+          stateA = stepRK4(stateA, dt, sigma, rho);
+          stateB = stepRK4(stateB, dt, sigma, rho);
+          simTime += dt;
+        }
+        trailA.push({ ...stateA });
+        trailB.push({ ...stateB });
+        while (trailA.length > maxTrail) trailA.shift();
+        while (trailB.length > maxTrail) trailB.shift();
+      }
+
+      const W = canvas.width;
+      const H = canvas.height;
+      ctx.clearRect(0, 0, W, H);
+
+      const angleRad = (rotDeg * Math.PI) / 180;
+      const cx = W * 0.5;
+      const cy = H * 0.56;
+      const scale = 8.4;
+
+      drawTrail(trailA, "rgba(56, 189, 248, 0.72)", 1.6, angleRad, cx, cy, scale);
+      drawTrail(trailB, "rgba(249, 115, 22, 0.72)", 1.6, angleRad, cx, cy, scale);
+
+      const headA = project(stateA, angleRad, cx, cy, scale);
+      const headB = project(stateB, angleRad, cx, cy, scale);
+
+      ctx.fillStyle = "#38bdf8";
+      ctx.beginPath();
+      ctx.arc(headA.x, headA.y, 5, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = "#f97316";
+      ctx.beginPath();
+      ctx.arc(headB.x, headB.y, 5, 0, Math.PI * 2);
+      ctx.fill();
+
+      const dx = stateA.x - stateB.x;
+      const dy = stateA.y - stateB.y;
+      const dz = stateA.z - stateB.z;
+      const dist = Math.sqrt(dx * dx + dy * dy + dz * dz);
+
+      distLabel.textContent = dist.toFixed(4);
+      timeLabel.textContent = `${simTime.toFixed(1)} s`;
+
+      requestAnimationFrame(render);
+    }
+
+    resetChaos();
+    render();
+  </script>
+</body>
+</html>
