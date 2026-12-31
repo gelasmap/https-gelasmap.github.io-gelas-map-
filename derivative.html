@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="ka">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Gela's MAP — წარმოებული და მხები</title>
+  <style>
+    :root { --bg:#0f172a; --panel:#1e293b; --text:#f8fafc; --muted:#94a3b8; --accent:#38bdf8; --sec:#f59e0b; --tan:#22c55e; }
+    * { box-sizing:border-box; font-family:system-ui,-apple-system,sans-serif; }
+    body { margin:0; background:var(--bg); color:var(--text); display:flex; flex-direction:column; align-items:center; min-height:100vh; padding:20px; gap:14px; }
+    h1 { margin:0; font-size:1.5rem; text-align:center; }
+    .subtitle { color:var(--muted); font-size:0.95rem; text-align:center; }
+    .card { width:100%; max-width:980px; background:var(--panel); border-radius:14px; padding:16px; box-shadow:0 12px 30px rgba(0,0,0,0.35); }
+    canvas { width:100%; height:360px; display:block; background:#020617; border-radius:10px; }
+    .controls { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:14px; margin-top:14px; }
+    label { display:flex; flex-direction:column; gap:6px; font-size:0.9rem; color:var(--muted); }
+    .readout { margin-top:12px; font-size:0.92rem; color:var(--muted); display:flex; flex-wrap:wrap; gap:18px; }
+    .actions { display:flex; flex-wrap:wrap; gap:10px; margin-top:14px; }
+    button { background:var(--accent); color:#0f172a; border:none; padding:9px 15px; border-radius:8px; font-weight:600; cursor:pointer; }
+    a.nav { color:var(--accent); text-decoration:none; font-size:0.92rem; align-self:center; }
+  </style>
+</head>
+<body>
+  <h1>სეკანტის გადასვლა მხებში (Δx → 0)</h1>
+  <div class="subtitle">f(x) = 0.25x³ − 0.5x + 1 — ფარდობითი ნაზრდის ზღვარი</div>
+  <div class="card">
+    <canvas id="derivCanvas" width="940" height="360"></canvas>
+    <div class="controls">
+      <label>
+        <span>წერტილი x₀: <strong id="x0Val">1.2</strong></span>
+        <input id="x0Slider" type="range" min="-2.5" max="2.5" step="0.1" value="1.2" />
+      </label>
+      <label>
+        <span>ნაზრდი Δx: <strong id="dxVal">1.50</strong></span>
+        <input id="dxSlider" type="range" min="0.02" max="2.5" step="0.02" value="1.5" />
+      </label>
+    </div>
+    <div class="readout">
+      <span style="color:var(--sec);">სეკანტის დახრა Δy/Δx: <strong id="secOut">0.00</strong></span>
+      <span style="color:var(--tan);">წარმოებული f'(x₀): <strong id="tanOut">0.00</strong></span>
+    </div>
+    <div class="actions">
+      <button id="shrinkBtn">Δx → 0 ანიმაცია</button>
+      <a class="nav" href="index.html">← მთავარი</a>
+      <a class="nav" href="fourier.html">← ფურიეს მწკრივი</a>
+    </div>
+  </div>
+  <script>
+    const canvas = document.getElementById("derivCanvas");
+    const ctx = canvas.getContext("2d");
+    const x0Slider = document.getElementById("x0Slider");
+    const dxSlider = document.getElementById("dxSlider");
+    const x0Val = document.getElementById("x0Val");
+    const dxVal = document.getElementById("dxVal");
+    const secOut = document.getElementById("secOut");
+    const tanOut = document.getElementById("tanOut");
+    const shrinkBtn = document.getElementById("shrinkBtn");
+    let shrinking = false;
+
+    const f = x => 0.25 * x * x * x - 0.5 * x + 1;
+    const df = x => 0.75 * x * x - 0.5;
+
+    shrinkBtn.addEventListener("click", () => {
+      shrinking = !shrinking;
+      shrinkBtn.textContent = shrinking ? "გაჩერება" : "Δx → 0 ანიმაცია";
+      if (shrinking && Number(dxSlider.value) < 0.1) dxSlider.value = "2.2";
+    });
+
+    function render() {
+      if (shrinking) {
+        const cur = Number(dxSlider.value);
+        if (cur > 0.04) dxSlider.value = (cur - 0.02).toFixed(2);
+        else { shrinking = false; shrinkBtn.textContent = "Δx → 0 ანიმაცია"; }
+      }
+      const x0 = Number(x0Slider.value);
+      const dx = Number(dxSlider.value);
+      x0Val.textContent = x0.toFixed(1);
+      dxVal.textContent = dx.toFixed(2);
+
+      const y0 = f(x0), y1 = f(x0 + dx);
+      const kSec = (y1 - y0) / dx;
+      const kTan = df(x0);
+      secOut.textContent = kSec.toFixed(3);
+      tanOut.textContent = kTan.toFixed(3);
+
+      const W = canvas.width, H = canvas.height;
+      const toX = x => W / 2 + x * 110;
+      const toY = y => H / 2 - y * 58;
+      ctx.clearRect(0, 0, W, H);
+
+      ctx.strokeStyle = "#334155"; ctx.beginPath();
+      ctx.moveTo(0, H / 2); ctx.lineTo(W, H / 2); ctx.moveTo(W / 2, 0); ctx.lineTo(W / 2, H); ctx.stroke();
+
+      ctx.strokeStyle = "#38bdf8"; ctx.lineWidth = 2.6; ctx.beginPath();
+      for (let px = 0; px <= W; px += 4) {
+        const x = (px - W / 2) / 110;
+        const py = toY(f(x));
+        if (px === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+
+      // მხები
+      ctx.strokeStyle = "#22c55e"; ctx.lineWidth = 2; ctx.beginPath();
+      ctx.moveTo(toX(x0 - 3), toY(y0 - 3 * kTan));
+      ctx.lineTo(toX(x0 + 3), toY(y0 + 3 * kTan));
+      ctx.stroke();
+
+      // სეკანტი
+      ctx.strokeStyle = "#f59e0b"; ctx.lineWidth = 2; ctx.beginPath();
+      ctx.moveTo(toX(x0 - 2.5), toY(y0 - 2.5 * kSec));
+      ctx.lineTo(toX(x0 + dx + 2.5), toY(y1 + 2.5 * kSec));
+      ctx.stroke();
+
+      ctx.fillStyle = "#22c55e"; ctx.beginPath(); ctx.arc(toX(x0), toY(y0), 6, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#f59e0b"; ctx.beginPath(); ctx.arc(toX(x0 + dx), toY(y1), 6, 0, Math.PI * 2); ctx.fill();
+
+      requestAnimationFrame(render);
+    }
+    render();
+  </script>
+</body>
+</html>
