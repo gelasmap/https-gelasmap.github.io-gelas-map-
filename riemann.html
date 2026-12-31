@@ -149,4 +149,249 @@
     </div>
 
     <div class="actions">
-      <button id="animateBtn">
+      <button id="animateBtn">ნაბიჯ-ნაბიჯ შეკრება</button>
+      <button id="refineBtn" class="secondary">n → ∞ (გაწვრილება)</button>
+      <button id="resetBtn" class="secondary">რესეტი</button>
+      <a class="nav" href="index.html">← სხეულის გასროლა</a>
+      <a class="nav" href="pendulum.html">← ქანქარა</a>
+      <a class="nav" href="waves.html">← მდგარი ტალღები</a>
+      <a class="nav" href="oscillator.html">← ჰარმონიული რხევა</a>
+      <a class="nav" href="diffusion.html">← დიფუზია</a>
+      <a class="nav" href="doppler.html">← დოპლერი</a>
+      <a class="nav" href="earthquake.html">← მიწისძვრა</a>
+    </div>
+  </div>
+
+  <script>
+    const canvas = document.getElementById("riemannCanvas");
+    const ctx = canvas.getContext("2d");
+
+    const fnSelect = document.getElementById("fnSelect");
+    const methodSelect = document.getElementById("methodSelect");
+    const nSlider = document.getElementById("nSlider");
+    const bSlider = document.getElementById("bSlider");
+
+    const nVal = document.getElementById("nVal");
+    const rangeVal = document.getElementById("rangeVal");
+    const dxLabel = document.getElementById("dxLabel");
+    const sumLabel = document.getElementById("sumLabel");
+    const exactLabel = document.getElementById("exactLabel");
+    const errLabel = document.getElementById("errLabel");
+
+    const animateBtn = document.getElementById("animateBtn");
+    const refineBtn = document.getElementById("refineBtn");
+    const resetBtn = document.getElementById("resetBtn");
+
+    const a = 0.0;
+    let stepAnim = null; // null = ყველა ელემენტი, რიცხვი = მიმდინარე ინდექსი
+    let animTimer = 0;
+    let refining = false;
+
+    const functions = {
+      parabola: {
+        f: x => x * x + 0.5,
+        F: x => (x * x * x) / 3 + 0.5 * x
+      },
+      sin: {
+        f: x => Math.sin(x) + 1.2,
+        F: x => -Math.cos(x) + 1.2 * x
+      },
+      exp: {
+        f: x => 0.35 * Math.exp(0.8 * x),
+        F: x => (0.35 / 0.8) * Math.exp(0.8 * x)
+      },
+      cubic: {
+        f: x => 0.25 * x * x * x - 0.4 * x + 2.2,
+        F: x => (0.25 / 4) * Math.pow(x, 4) - 0.2 * x * x + 2.2 * x
+      }
+    };
+
+    animateBtn.addEventListener("click", () => {
+      refining = false;
+      stepAnim = 0;
+      animTimer = 0;
+    });
+
+    refineBtn.addEventListener("click", () => {
+      stepAnim = null;
+      refining = !refining;
+      refineBtn.textContent = refining ? "გაჩერება" : "n → ∞ (გაწვრილება)";
+    });
+
+    resetBtn.addEventListener("click", () => {
+      refining = false;
+      refineBtn.textContent = "n → ∞ (გაწვრილება)";
+      stepAnim = null;
+      nSlider.value = "8";
+      bSlider.value = "3.0";
+      fnSelect.value = "parabola";
+      methodSelect.value = "mid";
+    });
+
+    function computeYMax(fnKey, b) {
+      const { f } = functions[fnKey];
+      let maxVal = 1.0;
+      for (let i = 0; i <= 100; i++) {
+        const x = a + (i / 100) * (b - a);
+        maxVal = Math.max(maxVal, f(x));
+      }
+      return maxVal * 1.18;
+    }
+
+    function render() {
+      const fnKey = fnSelect.value;
+      const method = methodSelect.value;
+      const b = Number(bSlider.value);
+
+      if (refining) {
+        const currentN = Number(nSlider.value);
+        if (currentN < 120) {
+          animTimer += 0.016;
+          if (animTimer >= 0.08) {
+            animTimer = 0;
+            nSlider.value = String(Math.min(120, currentN + 1));
+          }
+        } else {
+          refining = false;
+          refineBtn.textContent = "n → ∞ (გაწვრილება)";
+        }
+      }
+
+      const n = Number(nSlider.value);
+      const dx = (b - a) / n;
+      const { f, F } = functions[fnKey];
+
+      if (stepAnim !== null) {
+        animTimer += 0.016;
+        const speed = Math.max(0.06, 0.55 / Math.sqrt(n));
+        if (animTimer >= speed) {
+          animTimer = 0;
+          stepAnim++;
+          if (stepAnim > n) stepAnim = null;
+        }
+      }
+
+      const activeLimit = stepAnim === null ? n : stepAnim;
+
+      let partialSum = 0;
+      for (let i = 0; i < activeLimit; i++) {
+        const x0 = a + i * dx;
+        const x1 = x0 + dx;
+        if (method === "left") partialSum += f(x0) * dx;
+        else if (method === "right") partialSum += f(x1) * dx;
+        else if (method === "trap") partialSum += 0.5 * (f(x0) + f(x1)) * dx;
+        else partialSum += f(0.5 * (x0 + x1)) * dx;
+      }
+
+      const exact = F(b) - F(a);
+      const err = Math.abs(partialSum - exact);
+
+      nVal.textContent = String(n);
+      rangeVal.textContent = `[${a.toFixed(1)}, ${b.toFixed(1)}]`;
+      dxLabel.textContent = dx.toFixed(4);
+      sumLabel.textContent = partialSum.toFixed(4);
+      exactLabel.textContent = exact.toFixed(4);
+      errLabel.textContent = err.toFixed(4);
+
+      const W = canvas.width;
+      const H = canvas.height;
+      const padL = 54;
+      const padR = 26;
+      const padT = 24;
+      const padB = 42;
+      const plotW = W - padL - padR;
+      const plotH = H - padT - padB;
+      const yMax = computeYMax(fnKey, b);
+
+      const toX = x => padL + ((x - a) / (b - a)) * plotW;
+      const toY = y => padT + plotH - (y / yMax) * plotH;
+
+      ctx.clearRect(0, 0, W, H);
+
+      // ბადე და ღერძები
+      ctx.strokeStyle = "#1e293b";
+      ctx.lineWidth = 1;
+      for (let g = 1; g <= 4; g++) {
+        const gy = padT + (plotH * g) / 4;
+        ctx.beginPath();
+        ctx.moveTo(padL, gy);
+        ctx.lineTo(W - padR, gy);
+        ctx.stroke();
+      }
+
+      ctx.strokeStyle = "#475569";
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(padL, padT + plotH);
+      ctx.lineTo(W - padR, padT + plotH);
+      ctx.moveTo(padL, padT);
+      ctx.lineTo(padL, padT + plotH);
+      ctx.stroke();
+
+      // ელემენტარული მართკუთხედები / ტრაპეციები
+      for (let i = 0; i < activeLimit; i++) {
+        const x0 = a + i * dx;
+        const x1 = x0 + dx;
+        const xm = 0.5 * (x0 + x1);
+        const isCurrent = stepAnim !== null && i === activeLimit - 1;
+
+        const px0 = toX(x0);
+        const px1 = toX(x1);
+        const pyBase = toY(0);
+
+        ctx.beginPath();
+        if (method === "trap") {
+          ctx.moveTo(px0, pyBase);
+          ctx.lineTo(px0, toY(f(x0)));
+          ctx.lineTo(px1, toY(f(x1)));
+          ctx.lineTo(px1, pyBase);
+        } else {
+          const hVal = method === "left" ? f(x0) : method === "right" ? f(x1) : f(xm);
+          const pyTop = toY(hVal);
+          ctx.rect(px0, pyTop, Math.max(1, px1 - px0), pyBase - pyTop);
+        }
+        ctx.closePath();
+
+        ctx.fillStyle = isCurrent ? "rgba(249, 115, 22, 0.55)" : "rgba(56, 189, 248, 0.30)";
+        ctx.fill();
+        ctx.strokeStyle = isCurrent ? "#f97316" : "rgba(125, 211, 252, 0.72)";
+        ctx.lineWidth = n > 60 ? 0.6 : 1.2;
+        ctx.stroke();
+
+        if (n <= 24) {
+          const sampleX = method === "left" ? x0 : method === "right" ? x1 : xm;
+          ctx.fillStyle = isCurrent ? "#f97316" : "#fbbf24";
+          ctx.beginPath();
+          ctx.arc(toX(sampleX), toY(f(sampleX)), 3, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      // ფუნქციის გრაფიკი f(x)
+      ctx.strokeStyle = "#22c55e";
+      ctx.lineWidth = 2.8;
+      ctx.beginPath();
+      const samples = 240;
+      for (let i = 0; i <= samples; i++) {
+        const x = a + (i / samples) * (b - a);
+        const px = toX(x);
+        const py = toY(f(x));
+        if (i === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+
+      // ღერძების წარწერები
+      ctx.fillStyle = "#94a3b8";
+      ctx.font = "12px system-ui, sans-serif";
+      ctx.fillText(`a = ${a.toFixed(1)}`, padL - 6, H - 14);
+      ctx.fillText(`b = ${b.toFixed(1)}`, W - padR - 26, H - 14);
+      ctx.fillText(yMax.toFixed(1), 10, padT + 10);
+
+      requestAnimationFrame(render);
+    }
+
+    render();
+  </script>
+</body>
+</html>
