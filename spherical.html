@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="ka">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Gela's MAP — სფერული ტრიგონომეტრია და გეოდეზიურები</title>
+  <style>
+    :root { --bg:#0f172a; --panel:#1e293b; --text:#f8fafc; --muted:#94a3b8; --accent:#38bdf8; --ortho:#22c55e; --lox:#f97316; }
+    * { box-sizing:border-box; font-family:system-ui,-apple-system,sans-serif; }
+    body { margin:0; background:var(--bg); color:var(--text); display:flex; flex-direction:column; align-items:center; min-height:100vh; padding:20px; gap:14px; }
+    h1 { margin:0; font-size:1.5rem; text-align:center; }
+    .subtitle { color:var(--muted); font-size:0.95rem; text-align:center; max-width:900px; }
+    .card { width:100%; max-width:980px; background:var(--panel); border-radius:14px; padding:16px; box-shadow:0 12px 30px rgba(0,0,0,0.35); }
+    canvas { width:100%; height:410px; display:block; background:#020617; border-radius:10px; cursor:grab; }
+    .controls { display:grid; grid-template-columns:repeat(auto-fit,minmax(195px,1fr)); gap:14px; margin-top:14px; }
+    label { display:flex; flex-direction:column; gap:6px; font-size:0.9rem; color:var(--muted); }
+    .readout { margin-top:12px; font-size:0.92rem; color:var(--muted); display:flex; flex-wrap:wrap; gap:18px; }
+    .o-c { color:var(--ortho); } .l-c { color:var(--lox); }
+    .actions { display:flex; flex-wrap:wrap; gap:10px; margin-top:14px; align-items:center; }
+    button { background:var(--accent); color:#0f172a; border:none; padding:9px 15px; border-radius:8px; font-weight:600; cursor:pointer; }
+    button.secondary { background:#334155; color:var(--text); }
+    a.nav { color:var(--accent); text-decoration:none; font-size:0.92rem; }
+  </style>
+</head>
+<body>
+  <h1>სფერული ტრიგონომეტრია — ორთოდრომა და ლოქსოდრომა</h1>
+  <div class="subtitle">სფეროზე ორ წერტილს შორის უმოკლესი დიდი წრის რკალისა და მუდმივი კურსის შედარება (გადაათრიე სფერო მაუსით)</div>
+  <div class="card">
+    <canvas id="sphereCanvas" width="940" height="410"></canvas>
+    <div class="controls">
+      <label>
+        <span>A განედი (°): <strong id="latAVal">42.0°</strong></span>
+        <input id="latA" type="range" min="-70" max="75" step="1" value="42" />
+      </label>
+      <label>
+        <span>B გრძედი (°): <strong id="lonBVal">139.0°</strong></span>
+        <input id="lonB" type="range" min="-150" max="170" step="1" value="139" />
+      </label>
+      <label>
+        <span>ბრუნვა (yaw): <strong id="yawVal">45°</strong></span>
+        <input id="yaw" type="range" min="-180" max="180" step="1" value="45" />
+      </label>
+      <label>
+        <span>დახრა (pitch): <strong id="pitchVal">24°</strong></span>
+        <input id="pitch" type="range" min="-75" max="75" step="1" value="24" />
+      </label>
+    </div>
+    <div class="readout">
+      <span class="o-c">● ორთოდრომა (დიდი წრე): <strong id="orthoDist">0 km</strong></span>
+      <span class="l-c">● ლოქსოდრომა (მუდმივი აზიმუტი): <strong id="loxDist">0 km</strong></span>
+      <span>კუთხური მანძილი Δσ: <strong id="sigmaOut">0°</strong></span>
+    </div>
+    <div class="actions">
+      <button id="autoBtn">ავტო-ბრუნვა</button>
+      <button id="resetBtn" class="secondary">რესეტი</button>
+      <a class="nav" href="index.html">← მთავარი</a>
+      <a class="nav" href="derivative.html">← წარმოებული</a>
+    </div>
+  </div>
+  <script>
+    const canvas = document.getElementById("sphereCanvas");
+    const ctx = canvas.getContext("2d");
+    const latAEl = document.getElementById("latA");
+    const lonBEl = document.getElementById("lonB");
+    const yawEl = document.getElementById("yaw");
+    const pitchEl = document.getElementById("pitch");
+    const latAVal = document.getElementById("latAVal");
+    const lonBVal = document.getElementById("lonBVal");
+    const yawVal = document.getElementById("yawVal");
+    const pitchVal = document.getElementById("pitchVal");
+    const orthoDist = document.getElementById("orthoDist");
+    const loxDist = document.getElementById("loxDist");
+    const sigmaOut = document.getElementById("sigmaOut");
+    const autoBtn = document.getElementById("autoBtn");
+    const resetBtn = document.getElementById("resetBtn");
+
+    const R = 6371;
+    const deg2rad = d => (d * Math.PI) / 180;
+    const rad2deg = r => (r * 180) / Math.PI;
+    let autoSpin = false, dragging = false, lastX = 0, lastY = 0;
+
+    autoBtn.addEventListener("click", () => { autoSpin = !autoSpin; autoBtn.textContent = autoSpin ? "გაჩერება" : "ავტო-ბრუნვა"; });
+    resetBtn.addEventListener("click", () => { latAEl.value = "42"; lonBEl.value = "139"; yawEl.value = "45"; pitchEl.value = "24"; });
+
+    canvas.addEventListener("mousedown", e => { dragging = true; lastX = e.clientX; lastY = e.clientY; });
+    window.addEventListener("mouseup", () => dragging = false);
+    window.addEventListener("mousemove", e => {
+      if (!dragging) return;
+      const dx = e.clientX - lastX, dy = e.clientY - lastY;
+      lastX = e.clientX; lastY = e.clientY;
+      yawEl.value = String((((Number(yawEl.value) + dx * 0.45 + 540) % 360) - 180).toFixed(0));
+      pitchEl.value = String(Math.max(-75, Math.min(75, Number(pitchEl.value) - dy * 0.35)).toFixed(0));
+    });
+
+    function geoToVec(latDeg, lonDeg) {
+      const lat = deg2rad(latDeg), lon = deg2rad(lonDeg);
+      return { x: Math.cos(lat) * Math.cos(lon), y: Math.sin(lat), z: Math.cos(lat) * Math.sin(lon) };
+    }
+
+    function rotVec(v, yaw, pitch) {
+      const cy = Math.cos(yaw), sy = Math.sin(yaw);
+      const x1 = v.x * cy - v.z * sy;
+      const z1 = v.x * sy + v.z * cy;
+      const cp = Math.cos(pitch), sp = Math.sin(pitch);
+      const y2 = v.y * cp - z1 * sp;
+      const z2 = v.y * sp + z1 * cp;
+      return { x: x1, y: y2, z: z2 };
+    }
+
+    function slerp(v1, v2, t, omega) {
+      if (omega < 1e-5) return v1;
+      const s = Math.sin(omega);
+      const a = Math.sin((1 - t) * omega) / s;
+      const b = Math.sin(t * omega) / s;
+      return { x: a * v1.x + b * v2.x, y: a * v1.y + b * v2.y, z: a * v1.z + b * v2.z };
+    }
+
+    function render() {
+      if (autoSpin) yawEl.value = String((((Number(yawEl.value) + 0.35 + 540) % 360) - 180).toFixed(0));
+      const latA = Number(latAEl.value), lonA = 44; // გორი/თბილისის მერიდიანთან ახლოს
+      const latB = 35, lonB = Number(lonBEl.value);
+      const yaw = deg2rad(Number(yawEl.value)), pitch = deg2rad(Number(pitchEl.value));
+
+      latAVal.textContent = `${latA.toFixed(0)}°`;
+      lonBVal.textContent = `${lonB.toFixed(0)}°`;
+      yawVal.textContent = `${Number(yawEl.value).toFixed(0)}°`;
+      pitchVal.textContent = `${Number(pitchEl.value).toFixed(0)}°`;
+
+      const W = canvas.width, H = canvas.height, cx = W / 2, cy = H / 2, rad = 165;
+      ctx.clearRect(0, 0, W, H);
+
+      ctx.strokeStyle = "#334155"; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(cx, cy, rad, 0, Math.PI * 2); ctx.stroke();
+
+      // პარალელები და მერიდიანები
+      ctx.strokeStyle = "rgba(148,163,184,0.18)"; ctx.lineWidth = 1;
+      for (let lat = -60; lat <= 60; lat += 30) {
+        ctx.beginPath();
+        for (let lon = -180; lon <= 180; lon += 6) {
+          const r = rotVec(geoToVec(lat, lon), yaw, pitch);
+          const px = cx + r.x * rad, py = cy - r.y * rad;
+          if (lon === -180) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+        }
+        ctx.stroke();
+      }
+
+      const vA = geoToVec(latA, lonA), vB = geoToVec(latB, lonB);
+      const dot = Math.max(-1, Math.min(1, vA.x * vB.x + vA.y * vB.y + vA.z * vB.z));
+      const omega = Math.acos(dot);
+
+      // ორთოდრომა
+      ctx.strokeStyle = "#22c55e"; ctx.lineWidth = 2.8; ctx.beginPath();
+      for (let i = 0; i <= 80; i++) {
+        const p = rotVec(slerp(vA, vB, i / 80, omega), yaw, pitch);
+        const px = cx + p.x * rad, py = cy - p.y * rad;
+        if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+
+      // ლოქსოდრომა (მუდმივი კურსის მიახლოება)
+      const φ1 = deg2rad(latA), φ2 = deg2rad(latB);
+      const dLon = deg2rad(lonB - lonA);
+      const dPsi = Math.log(Math.tan(Math.PI / 4 + φ2 / 2) / Math.tan(Math.PI / 4 + φ1 / 2));
+      const q = Math.abs(dPsi) > 1e-6 ? (φ2 - φ1) / dPsi : Math.cos(φ1);
+      const brng = Math.atan2(dLon, dPsi);
+      const loxKm = Math.abs(dPsi) > 1e-6 ? Math.sqrt((φ2 - φ1) ** 2 + (q * dLon) ** 2) * R : Math.abs(dLon) * Math.cos(φ1) * R;
+
+      ctx.strokeStyle = "#f97316"; ctx.lineWidth = 2.2; ctx.setLineDash([5, 4]); ctx.beginPath();
+      for (let i = 0; i <= 80; i++) {
+        const t = i / 80;
+        const lat = φ1 + t * (φ2 - φ1);
+        const lon = deg2rad(lonA) + t * dLon;
+        const v = { x: Math.cos(lat) * Math.cos(lon), y: Math.sin(lat), z: Math.cos(lat) * Math.sin(lon) };
+        const p = rotVec(v, yaw, pitch);
+        const px = cx + p.x * rad, py = cy - p.y * rad;
+        if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      }
+      ctx.stroke(); ctx.setLineDash([]);
+
+      for (const [v, col, lbl] of [[vA, "#38bdf8", "A"], [vB, "#facc15", "B"]]) {
+        const p = rotVec(v, yaw, pitch);
+        const px = cx + p.x * rad, py = cy - p.y * rad;
+        ctx.fillStyle = col; ctx.beginPath(); ctx.arc(px, py, 6, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = "#f8fafc"; ctx.font = "bold 13px system-ui"; ctx.fillText(lbl, px + 9, py - 6);
+      }
+
+      orthoDist.textContent = `${Math.round(omega * R).toLocaleString()} km`;
+      loxDist.textContent = `${Math.round(loxKm).toLocaleString()} km`;
+      sigmaOut.textContent = `${rad2deg(omega).toFixed(1)}°`;
+      requestAnimationFrame(render);
+    }
+    render();
+  </script>
+</body>
+</html>
