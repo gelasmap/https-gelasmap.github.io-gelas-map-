@@ -1,0 +1,1373 @@
+<!DOCTYPE html>
+<html lang="ka">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>მათემატიკური ქანქარა — Gela's MAP</title>
+    <style>
+        /* =========================================================
+           Gela's MAP — Dark Academic Theme (Zero External Deps)
+           ========================================================= */
+        :root {
+            --bg-main: #090e1a;
+            --bg-card: #111827;
+            --bg-elevated: #1b2436;
+            --border: #28354b;
+            --text-primary: #f1f5f9;
+            --text-secondary: #94a3b8;
+            --text-muted: #64748b;
+
+            --cyan: #22d3ee;
+            --cyan-dim: rgba(34, 211, 238, 0.16);
+            --emerald: #10b981;
+            --emerald-dim: rgba(16, 185, 129, 0.16);
+            --amber: #f59e0b;
+            --amber-dim: rgba(245, 158, 11, 0.16);
+            --rose: #f43f5e;
+            --radius: 14px;
+            --shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        html, body {
+            height: 100%;
+            font-family: "Sylfaen", "Noto Sans Georgian", "BPG Nino Mtavruli", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+            background: radial-gradient(circle at 20% 0%, #13203b 0%, var(--bg-main) 55%);
+            color: var(--text-primary);
+            line-height: 1.4;
+        }
+
+        .app {
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            max-width: 1440px;
+            margin: 0 auto;
+            padding: 12px 16px;
+            gap: 12px;
+        }
+
+        /* Header */
+        header {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            background: linear-gradient(90deg, #0f172a 0%, #162238 100%);
+            border: 1px solid var(--border);
+            border-left: 4px solid var(--cyan);
+            border-radius: var(--radius);
+            padding: 10px 18px;
+            box-shadow: var(--shadow);
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .brand-icon {
+            width: 40px;
+            height: 40px;
+            border-radius: 10px;
+            background: var(--cyan-dim);
+            border: 1px solid rgba(34, 211, 238, 0.45);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .brand-sub {
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 0.08em;
+            color: var(--cyan);
+            text-transform: uppercase;
+        }
+
+        h1 {
+            font-size: 19px;
+            font-weight: 700;
+            color: #ffffff;
+        }
+
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: rgba(16, 185, 129, 0.12);
+            border: 1px solid rgba(16, 185, 129, 0.35);
+            color: #6ee7b7;
+            padding: 6px 12px;
+            border-radius: 999px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--emerald);
+            box-shadow: 0 0 8px var(--emerald);
+        }
+
+        /* Main Grid Layout */
+        main {
+            flex: 1;
+            display: grid;
+            grid-template-columns: 1fr 340px;
+            gap: 12px;
+            min-height: 0;
+        }
+
+        @media (max-width: 980px) {
+            main {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* Left Column: Canvas + Bottom Strip (Energy + Telemetry) */
+        .stage-col {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            min-width: 0;
+        }
+
+        .card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+        }
+
+        .canvas-card {
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            flex: 1;
+            min-height: 360px;
+        }
+
+        .canvas-toolbar {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            padding: 8px 14px;
+            background: var(--bg-elevated);
+            border-bottom: 1px solid var(--border);
+            font-size: 12px;
+        }
+
+        .hint {
+            color: var(--text-secondary);
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .hint strong {
+            color: var(--cyan);
+        }
+
+        .toggle-row {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 14px;
+        }
+
+        .check-label {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            cursor: pointer;
+            user-select: none;
+            color: var(--text-primary);
+            font-weight: 600;
+            font-size: 12px;
+        }
+
+        .check-label input {
+            width: 15px;
+            height: 15px;
+            cursor: pointer;
+            accent-color: var(--cyan);
+        }
+
+        .swatch {
+            width: 10px;
+            height: 3px;
+            border-radius: 2px;
+            display: inline-block;
+        }
+
+        .canvas-wrap {
+            position: relative;
+            flex: 1;
+            width: 100%;
+            min-height: 310px;
+            background:
+                radial-gradient(circle at 50% 25%, rgba(34, 211, 238, 0.06), transparent 60%),
+                linear-gradient(180deg, #0b1220 0%, #0e172a 100%);
+            touch-action: none;
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            cursor: grab;
+        }
+
+        canvas.dragging {
+            cursor: grabbing;
+        }
+
+        /* Playback Bar */
+        .playback-bar {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            padding: 9px 14px;
+            background: var(--bg-elevated);
+            border-top: 1px solid var(--border);
+        }
+
+        .btn-group {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        button {
+            font-family: inherit;
+            cursor: pointer;
+            border: none;
+            transition: transform 0.1s ease, filter 0.15s ease, background 0.15s ease;
+        }
+
+        button:active {
+            transform: scale(0.96);
+        }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            padding: 8px 16px;
+            border-radius: 10px;
+            font-size: 13px;
+            font-weight: 700;
+            color: #0b1120;
+        }
+
+        .btn-play {
+            background: var(--cyan);
+            box-shadow: 0 0 14px rgba(34, 211, 238, 0.3);
+        }
+
+        .btn-pause {
+            background: var(--amber);
+            box-shadow: 0 0 12px rgba(245, 158, 11, 0.25);
+        }
+
+        .btn-reset {
+            background: #334155;
+            color: #f8fafc;
+            border: 1px solid #475569;
+        }
+
+        .btn:hover {
+            filter: brightness(1.08);
+        }
+
+        .slow-toggle {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            padding: 7px 12px;
+            border-radius: 10px;
+            background: #0f172a;
+            border: 1px solid var(--border);
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--amber);
+            cursor: pointer;
+            user-select: none;
+        }
+
+        .slow-toggle input {
+            accent-color: var(--amber);
+            width: 15px;
+            height: 15px;
+        }
+
+        /* Bottom Grid: Energy Bars + Telemetry */
+        .bottom-grid {
+            display: grid;
+            grid-template-columns: 1.05fr 1fr;
+            gap: 12px;
+        }
+
+        @media (max-width: 720px) {
+            .bottom-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .panel-pad {
+            padding: 12px 14px;
+        }
+
+        .panel-title {
+            font-size: 12px;
+            font-weight: 700;
+            color: var(--cyan);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        /* Energy Bars */
+        .energy-list {
+            display: flex;
+            flex-direction: column;
+            gap: 9px;
+        }
+
+        .energy-row {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .energy-head {
+            display: flex;
+            justify-content: space-between;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .energy-val {
+            font-variant-numeric: tabular-nums;
+            font-weight: 700;
+        }
+
+        .bar-track {
+            width: 100%;
+            height: 12px;
+            background: #090e1a;
+            border: 1px solid var(--border);
+            border-radius: 999px;
+            overflow: hidden;
+        }
+
+        .bar-fill {
+            height: 100%;
+            width: 0%;
+            border-radius: 999px;
+            transition: width 0.04s linear;
+        }
+
+        .fill-ek { background: linear-gradient(90deg, #059669, #34d399); }
+        .fill-ep { background: linear-gradient(90deg, #d97706, #fbbf24); }
+        .fill-et { background: linear-gradient(90deg, #0284c7, #22d3ee); }
+
+        .energy-note {
+            margin-top: 6px;
+            font-size: 11px;
+            color: var(--text-secondary);
+        }
+
+        /* Telemetry Grid */
+        .telemetry-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 8px;
+        }
+
+        .metric {
+            background: #0b1220;
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 7px 10px;
+        }
+
+        .metric-full {
+            grid-column: span 2;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            background: rgba(34, 211, 238, 0.07);
+            border-color: rgba(34, 211, 238, 0.35);
+        }
+
+        .metric-label {
+            font-size: 11px;
+            color: var(--text-secondary);
+            font-weight: 600;
+        }
+
+        .metric-value {
+            font-size: 18px;
+            font-weight: 800;
+            font-variant-numeric: tabular-nums;
+            color: #f8fafc;
+            line-height: 1.25;
+        }
+
+        .metric-unit {
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--text-secondary);
+        }
+
+        /* Right Sidebar: Controls */
+        .sidebar {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .control-group {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid rgba(40, 53, 75, 0.7);
+        }
+
+        .control-group:last-child {
+            padding-bottom: 0;
+            border-bottom: none;
+        }
+
+        .control-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 13px;
+            font-weight: 600;
+        }
+
+        .val-pill {
+            background: #0b1220;
+            border: 1px solid var(--border);
+            color: var(--cyan);
+            padding: 2px 9px;
+            border-radius: 8px;
+            font-size: 12px;
+            font-weight: 700;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .val-pill.amber { color: var(--amber); }
+        .val-pill.emerald { color: var(--emerald); }
+
+        input[type="range"] {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 100%;
+            height: 7px;
+            border-radius: 999px;
+            background: #28354b;
+            outline: none;
+            cursor: pointer;
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: #0f172a;
+            border: 3px solid var(--cyan);
+            box-shadow: 0 0 8px rgba(34, 211, 238, 0.5);
+            cursor: pointer;
+            transition: transform 0.1s ease;
+        }
+
+        input[type="range"]::-webkit-slider-thumb:hover {
+            transform: scale(1.15);
+        }
+
+        input[type="range"]::-moz-range-thumb {
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: #0f172a;
+            border: 3px solid var(--cyan);
+            cursor: pointer;
+        }
+
+        .slider-bounds {
+            display: flex;
+            justify-content: space-between;
+            font-size: 10px;
+            color: var(--text-muted);
+        }
+
+        /* Planet Presets */
+        .planet-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 6px;
+            margin-top: 2px;
+        }
+
+        .planet-btn {
+            padding: 6px 4px;
+            border-radius: 9px;
+            background: #0b1220;
+            border: 1px solid var(--border);
+            color: var(--text-secondary);
+            font-size: 11px;
+            font-weight: 700;
+            text-align: center;
+            line-height: 1.25;
+        }
+
+        .planet-btn span {
+            display: block;
+            font-weight: 500;
+            font-size: 10px;
+            opacity: 0.85;
+        }
+
+        .planet-btn.active {
+            background: var(--cyan-dim);
+            border-color: var(--cyan);
+            color: #e0f2fe;
+        }
+
+        /* Formula Note Card */
+        .formula-card {
+            background: linear-gradient(145deg, #0f172a 0%, #152136 100%);
+            border: 1px solid rgba(34, 211, 238, 0.3);
+            padding: 12px 14px;
+            font-size: 12px;
+            line-height: 1.45;
+            color: #cbd5e1;
+        }
+
+        .formula-box {
+            background: #090e1a;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 6px 10px;
+            text-align: center;
+            font-size: 15px;
+            font-weight: 700;
+            color: var(--cyan);
+            margin: 6px 0 8px 0;
+            letter-spacing: 0.02em;
+        }
+
+        /* Footer */
+        footer {
+            text-align: center;
+            font-size: 11px;
+            color: var(--text-muted);
+            padding: 2px 0;
+        }
+
+        footer strong {
+            color: var(--text-secondary);
+        }
+    </style>
+</head>
+<body>
+    <div class="app">
+        <!-- Header -->
+        <header>
+            <div class="brand">
+                <div class="brand-icon" aria-hidden="true">
+                    <!-- Inline SVG Pendulum Icon -->
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#22d3ee" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <line x1="4" y1="3" x2="20" y2="3"></line>
+                        <line x1="12" y1="3" x2="17" y2="16"></line>
+                        <circle cx="17.5" cy="17.5" r="3.2" fill="#22d3ee"></circle>
+                        <path d="M7 18a7 7 0 0 0 10.5 0" stroke-dasharray="2 2"></path>
+                    </svg>
+                </div>
+                <div>
+                    <div class="brand-sub">Gela's MAP • ფიზიკის ლაბორატორია</div>
+                    <h1>მათემატიკური ქანქარა და ენერგიის მუდმივობა</h1>
+                </div>
+            </div>
+            <div class="badge">
+                <span class="dot"></span>
+                ინტერაქტიული • პროექტორის რეჟიმი
+            </div>
+        </header>
+
+        <!-- Main Content -->
+        <main>
+            <!-- Left: Canvas + Bottom Energy/Telemetry -->
+            <div class="stage-col">
+                <section class="card canvas-card">
+                    <div class="canvas-toolbar">
+                        <div class="hint">
+                            <span>✋</span>
+                            <span>დაიჭირეთ ბურთულა მაუსით ან თითით და <strong>გადაწიეთ</strong> სასურველ კუთხეზე</span>
+                        </div>
+                        <div class="toggle-row">
+                            <label class="check-label">
+                                <input type="checkbox" id="toggleVel" checked>
+                                <span class="swatch" style="background: #10b981;"></span>
+                                სიჩქარე (v)
+                            </label>
+                            <label class="check-label">
+                                <input type="checkbox" id="toggleAcc" checked>
+                                <span class="swatch" style="background: #f59e0b;"></span>
+                                დამაბრუნებელი ძალა / აჩქარება (F/a)
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="canvas-wrap" id="canvasWrap">
+                        <canvas id="pendulumCanvas"></canvas>
+                    </div>
+
+                    <div class="playback-bar">
+                        <div class="btn-group">
+                            <button type="button" class="btn btn-play" id="btnPlay">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+                                გაშვება
+                            </button>
+                            <button type="button" class="btn btn-pause" id="btnPause">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>
+                                პაუზა
+                            </button>
+                            <button type="button" class="btn btn-reset" id="btnReset">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/>
+                                </svg>
+                                თავიდან
+                            </button>
+                        </div>
+                        <label class="slow-toggle">
+                            <input type="checkbox" id="toggleSlow">
+                            შენელებული (0.5x)
+                        </label>
+                    </div>
+                </section>
+
+                <!-- Bottom Strip: Energy Conservation + Telemetry -->
+                <div class="bottom-grid">
+                    <!-- Energy Conservation Bars -->
+                    <section class="card panel-pad">
+                        <div class="panel-title">
+                            <span>ენერგიის გარდაქმნა და მუდმივობა</span>
+                            <span id="energyStatus" style="color: #10b981; font-size: 11px;">მუდმივია</span>
+                        </div>
+                        <div class="energy-list">
+                            <div class="energy-row">
+                                <div class="energy-head">
+                                    <span style="color: #34d399;">კინეტიკური ენერგია (Eₖ = ½mv²)</span>
+                                    <span class="energy-val" style="color: #34d399;" id="valEk">0.00 ჯ</span>
+                                </div>
+                                <div class="bar-track">
+                                    <div class="bar-fill fill-ek" id="barEk"></div>
+                                </div>
+                            </div>
+
+                            <div class="energy-row">
+                                <div class="energy-head">
+                                    <span style="color: #fbbf24;">პოტენციური ენერგია (Eₚ = mgh)</span>
+                                    <span class="energy-val" style="color: #fbbf24;" id="valEp">0.00 ჯ</span>
+                                </div>
+                                <div class="bar-track">
+                                    <div class="bar-fill fill-ep" id="barEp"></div>
+                                </div>
+                            </div>
+
+                            <div class="energy-row">
+                                <div class="energy-head">
+                                    <span style="color: #22d3ee;">სრული მექანიკური ენერგია (E = Eₖ + Eₚ)</span>
+                                    <span class="energy-val" style="color: #22d3ee;" id="valEt">0.00 ჯ</span>
+                                </div>
+                                <div class="bar-track">
+                                    <div class="bar-fill fill-et" id="barEt"></div>
+                                </div>
+                            </div>
+                        </div>
+                        <p class="energy-note" id="energyNote">
+                            როცა მილევა b = 0, სრული მექანიკური ენერგია უცვლელია.
+                        </p>
+                    </section>
+
+                    <!-- Live Telemetry -->
+                    <section class="card panel-pad">
+                        <div class="panel-title">
+                            <span>მიმდინარე პარამეტრები</span>
+                            <span style="color: #94a3b8; font-size: 11px;">რეალური დრო</span>
+                        </div>
+                        <div class="telemetry-grid">
+                            <div class="metric">
+                                <div class="metric-label">დრო (t)</div>
+                                <div class="metric-value"><span id="telT">0.00</span> <span class="metric-unit">წმ</span></div>
+                            </div>
+                            <div class="metric">
+                                <div class="metric-label">კუთხე (θ)</div>
+                                <div class="metric-value"><span id="telAngle">45.0</span> <span class="metric-unit">°</span></div>
+                            </div>
+                            <div class="metric">
+                                <div class="metric-label">კუთხური სიჩქარე (ω)</div>
+                                <div class="metric-value"><span id="telOmega">0.00</span> <span class="metric-unit">რად/წმ</span></div>
+                            </div>
+                            <div class="metric">
+                                <div class="metric-label">წრფივი სიჩქარე (v)</div>
+                                <div class="metric-value"><span id="telV">0.00</span> <span class="metric-unit">მ/წმ</span></div>
+                            </div>
+                            <div class="metric metric-full">
+                                <div>
+                                    <div class="metric-label">თეორიული პერიოდი (მცირე კუთხეები)</div>
+                                    <div style="font-size: 11px; color: #7dd3fc;">T = 2π√(L / g)</div>
+                                </div>
+                                <div class="metric-value" style="color: #22d3ee;"><span id="telPeriod">2.01</span> <span class="metric-unit">წმ</span></div>
+                            </div>
+                        </div>
+                    </section>
+                </div>
+            </div>
+
+            <!-- Right Sidebar: Controls & Formula Note -->
+            <aside class="sidebar">
+                <section class="card panel-pad">
+                    <div class="panel-title">
+                        <span>პარამეტრების მართვა</span>
+                    </div>
+
+                    <!-- Length L -->
+                    <div class="control-group">
+                        <div class="control-head">
+                            <label for="sliderL">ძაფის სიგრძე (L)</label>
+                            <span class="val-pill"><span id="lblL">1.50</span> მ</span>
+                        </div>
+                        <input type="range" id="sliderL" min="0.5" max="3.0" step="0.05" value="1.5">
+                        <div class="slider-bounds"><span>0.5 მ</span><span>3.0 მ</span></div>
+                    </div>
+
+                    <!-- Mass m -->
+                    <div class="control-group">
+                        <div class="control-head">
+                            <label for="sliderM">მასა (m)</label>
+                            <span class="val-pill emerald"><span id="lblM">1.5</span> კგ</span>
+                        </div>
+                        <input type="range" id="sliderM" min="0.5" max="5.0" step="0.1" value="1.5">
+                        <div class="slider-bounds"><span>0.5 კგ</span><span>5.0 კგ</span></div>
+                    </div>
+
+                    <!-- Initial Angle θ0 -->
+                    <div class="control-group">
+                        <div class="control-head">
+                            <label for="sliderTheta0">საწყისი კუთხე (θ₀)</label>
+                            <span class="val-pill amber"><span id="lblTheta0">45</span>°</span>
+                        </div>
+                        <input type="range" id="sliderTheta0" min="5" max="120" step="1" value="45">
+                        <div class="slider-bounds"><span>5°</span><span>60°</span><span>120°</span></div>
+                    </div>
+
+                    <!-- Gravity g -->
+                    <div class="control-group">
+                        <div class="control-head">
+                            <label for="sliderG">გრავიტაცია (g)</label>
+                            <span class="val-pill"><span id="lblG">9.81</span> მ/წმ²</span>
+                        </div>
+                        <input type="range" id="sliderG" min="1.0" max="25.0" step="0.01" value="9.81">
+                        <div class="planet-grid">
+                            <button type="button" class="planet-btn active" data-g="9.81">დედამიწა<span>9.81</span></button>
+                            <button type="button" class="planet-btn" data-g="1.62">მთვარე<span>1.62</span></button>
+                            <button type="button" class="planet-btn" data-g="3.71">მარსი<span>3.71</span></button>
+                        </div>
+                    </div>
+
+                    <!-- Damping b -->
+                    <div class="control-group">
+                        <div class="control-head">
+                            <label for="sliderB">ჰაერის წინაღობა / მილევა (b)</label>
+                            <span class="val-pill amber"><span id="lblB">0.00</span></span>
+                        </div>
+                        <input type="range" id="sliderB" min="0.00" max="0.50" step="0.01" value="0.00">
+                        <div class="slider-bounds"><span>0.00 (მილევის გარეშე)</span><span>0.50 (ძლიერი)</span></div>
+                    </div>
+                </section>
+
+                <!-- Educational Formula Note -->
+                <section class="card formula-card">
+                    <div class="panel-title" style="margin-bottom: 4px;">
+                        <span>💡 ფიზიკური შენიშვნა</span>
+                    </div>
+                    <div class="formula-box">T = 2π √(L / g)</div>
+                    <p>
+                        მცირე კუთხეებისას რხევის პერიოდი <strong>T</strong> დამოკიდებულია მხოლოდ ძაფის სიგრძეზე (<strong>L</strong>) და თავისუფალი ვარდნის აჩქარებაზე (<strong>g</strong>) — და <strong>არ არის დამოკიდებული მასაზე (m)</strong>!
+                    </p>
+                    <p style="margin-top: 6px; color: #94a3b8; font-size: 11px;">
+                        შეცვალეთ მასა <strong>m</strong> და დააკვირდით: ენერგია იზრდება, მაგრამ პერიოდი უცვლელი რჩება.
+                    </p>
+                </section>
+            </aside>
+        </main>
+
+        <footer>
+            <strong>Gela's MAP</strong> • მათემატიკური ქანქარა • სრულად ავტონომიური HTML სიმულაცია (მუშაობს ინტერნეტის გარეშეც)
+        </footer>
+    </div>
+
+    <script>
+        (function () {
+            // --- DOM References ---
+            const canvas = document.getElementById('pendulumCanvas');
+            const ctx = canvas.getContext('2d');
+            const canvasWrap = document.getElementById('canvasWrap');
+
+            const sliderL = document.getElementById('sliderL');
+            const sliderM = document.getElementById('sliderM');
+            const sliderTheta0 = document.getElementById('sliderTheta0');
+            const sliderG = document.getElementById('sliderG');
+            const sliderB = document.getElementById('sliderB');
+
+            const lblL = document.getElementById('lblL');
+            const lblM = document.getElementById('lblM');
+            const lblTheta0 = document.getElementById('lblTheta0');
+            const lblG = document.getElementById('lblG');
+            const lblB = document.getElementById('lblB');
+
+            const toggleVel = document.getElementById('toggleVel');
+            const toggleAcc = document.getElementById('toggleAcc');
+            const toggleSlow = document.getElementById('toggleSlow');
+
+            const btnPlay = document.getElementById('btnPlay');
+            const btnPause = document.getElementById('btnPause');
+            const btnReset = document.getElementById('btnReset');
+            const planetBtns = document.querySelectorAll('.planet-btn');
+
+            // Energy DOM
+            const valEk = document.getElementById('valEk');
+            const valEp = document.getElementById('valEp');
+            const valEt = document.getElementById('valEt');
+            const barEk = document.getElementById('barEk');
+            const barEp = document.getElementById('barEp');
+            const barEt = document.getElementById('barEt');
+            const energyStatus = document.getElementById('energyStatus');
+            const energyNote = document.getElementById('energyNote');
+
+            // Telemetry DOM
+            const telT = document.getElementById('telT');
+            const telAngle = document.getElementById('telAngle');
+            const telOmega = document.getElementById('telOmega');
+            const telV = document.getElementById('telV');
+            const telPeriod = document.getElementById('telPeriod');
+
+            // --- Simulation State ---
+            let params = {
+                L: 1.5,          // meters
+                m: 1.5,          // kg
+                theta0Deg: 45,   // degrees
+                g: 9.81,         // m/s^2
+                b: 0.0           // damping coefficient (1/s)
+            };
+
+            let state = {
+                theta: (45 * Math.PI) / 180,
+                omega: 0,
+                t: 0
+            };
+
+            let isPlaying = true;
+            let isDragging = false;
+            let lastTimestamp = null;
+            let refMaxEnergy = 1; // Used to normalize energy bars smoothly
+            let trail = [];       // Recent bob positions in angle [{theta}]
+            let swingMin = state.theta;
+            let swingMax = state.theta;
+
+            // Current layout geometry (updated on resize / draw)
+            let pivotX = 0, pivotY = 0, pxPerMeter = 120, bobRadius = 18;
+
+            // --- Physics: RK4 Integration ---
+            function computeAlpha(theta, omega) {
+                return -(params.g / params.L) * Math.sin(theta) - params.b * omega;
+            }
+
+            function stepRK4(dt) {
+                const th = state.theta;
+                const om = state.omega;
+
+                const k1_th = om;
+                const k1_om = computeAlpha(th, om);
+
+                const k2_th = om + 0.5 * dt * k1_om;
+                const k2_om = computeAlpha(th + 0.5 * dt * k1_th, om + 0.5 * dt * k1_om);
+
+                const k3_th = om + 0.5 * dt * k2_om;
+                const k3_om = computeAlpha(th + 0.5 * dt * k2_th, om + 0.5 * dt * k2_om);
+
+                const k4_th = om + dt * k3_om;
+                const k4_om = computeAlpha(th + dt * k3_th, om + dt * k3_om);
+
+                state.theta += (dt / 6) * (k1_th + 2 * k2_th + 2 * k3_th + k4_th);
+                state.omega += (dt / 6) * (k1_om + 2 * k2_om + 2 * k3_om + k4_om);
+                state.t += dt;
+
+                // Track swing range arc
+                if (state.theta < swingMin) swingMin = state.theta;
+                if (state.theta > swingMax) swingMax = state.theta;
+
+                // Motion trail
+                trail.push(state.theta);
+                if (trail.length > 48) trail.shift();
+            }
+
+            // --- Energy Helpers ---
+            function computeEnergies() {
+                const h = params.L * (1 - Math.cos(state.theta));
+                const v = params.L * state.omega;
+                const Ek = 0.5 * params.m * v * v;
+                const Ep = params.m * params.g * Math.max(0, h);
+                const Et = Ek + Ep;
+                return { Ek, Ep, Et, v, h };
+            }
+
+            function updateReferenceEnergy() {
+                const th = (params.theta0Deg * Math.PI) / 180;
+                const h0 = params.L * (1 - Math.cos(th));
+                refMaxEnergy = Math.max(0.01, params.m * params.g * h0);
+            }
+
+            // --- Canvas Resize ---
+            function resizeCanvas() {
+                const rect = canvasWrap.getBoundingClientRect();
+                const dpr = window.devicePixelRatio || 1;
+                canvas.width = Math.max(1, Math.floor(rect.width * dpr));
+                canvas.height = Math.max(1, Math.floor(rect.height * dpr));
+                ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+                draw();
+            }
+
+            // --- Draw Arrow Utility ---
+            function drawArrow(x1, y1, x2, y2, color, label) {
+                const dx = x2 - x1;
+                const dy = y2 - y1;
+                const len = Math.hypot(dx, dy);
+                if (len < 6) return;
+
+                const angle = Math.atan2(dy, dx);
+                const head = Math.min(11, Math.max(7, len * 0.25));
+
+                ctx.save();
+                ctx.strokeStyle = color;
+                ctx.fillStyle = color;
+                ctx.lineWidth = 3;
+                ctx.lineCap = 'round';
+
+                ctx.beginPath();
+                ctx.moveTo(x1, y1);
+                ctx.lineTo(x2, y2);
+                ctx.stroke();
+
+                ctx.beginPath();
+                ctx.moveTo(x2, y2);
+                ctx.lineTo(x2 - head * Math.cos(angle - Math.PI / 6), y2 - head * Math.sin(angle - Math.PI / 6));
+                ctx.lineTo(x2 - head * Math.cos(angle + Math.PI / 6), y2 - head * Math.sin(angle + Math.PI / 6));
+                ctx.closePath();
+                ctx.fill();
+
+                if (label) {
+                    ctx.font = 'bold 13px system-ui, sans-serif';
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    ctx.fillText(label, x2 + Math.cos(angle) * 16, y2 + Math.sin(angle) * 16);
+                }
+                ctx.restore();
+            }
+
+            // --- Main Render Function ---
+            function draw() {
+                const rect = canvasWrap.getBoundingClientRect();
+                const W = rect.width;
+                const H = rect.height;
+                if (W <= 0 || H <= 0) return;
+
+                ctx.clearRect(0, 0, W, H);
+
+                // Compute responsive scale
+                pivotX = W / 2;
+                pivotY = 48;
+                const maxAvailH = H - pivotY - 46;
+                const maxAvailW = (W / 2) - 42;
+                // Map L=3.0m to fit nicely inside the canvas
+                pxPerMeter = Math.min(maxAvailH / 3.05, maxAvailW / 2.2);
+                const ropeLenPx = params.L * pxPerMeter;
+                bobRadius = 12 + params.m * 2.2;
+
+                const bobX = pivotX + ropeLenPx * Math.sin(state.theta);
+                const bobY = pivotY + ropeLenPx * Math.cos(state.theta);
+
+                // Subtle background grid
+                ctx.save();
+                ctx.strokeStyle = 'rgba(148, 163, 184, 0.06)';
+                ctx.lineWidth = 1;
+                const gridStep = 40;
+                for (let x = pivotX % gridStep; x < W; x += gridStep) {
+                    ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke();
+                }
+                for (let y = pivotY % gridStep; y < H; y += gridStep) {
+                    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
+                }
+                ctx.restore();
+
+                // Equilibrium dashed vertical line
+                ctx.save();
+                ctx.strokeStyle = 'rgba(148, 163, 184, 0.35)';
+                ctx.lineWidth = 1.6;
+                ctx.setLineDash([6, 6]);
+                ctx.beginPath();
+                ctx.moveTo(pivotX, pivotY);
+                ctx.lineTo(pivotX, pivotY + ropeLenPx + 28);
+                ctx.stroke();
+                ctx.restore();
+
+                // Full theoretical swing arc (subtle dashed)
+                if (swingMax > swingMin + 0.02) {
+                    ctx.save();
+                    ctx.strokeStyle = 'rgba(34, 211, 238, 0.16)';
+                    ctx.lineWidth = 2;
+                    // In canvas coords, angle 0 is straight down (+Y => Math.PI/2)
+                    const aStart = Math.PI / 2 - swingMax;
+                    const aEnd = Math.PI / 2 - swingMin;
+                    ctx.beginPath();
+                    ctx.arc(pivotX, pivotY, ropeLenPx, aStart, aEnd);
+                    ctx.stroke();
+                    ctx.restore();
+                }
+
+                // Glowing motion trail
+                if (trail.length > 1) {
+                    for (let i = 1; i < trail.length; i++) {
+                        const alpha = (i / trail.length) * 0.45;
+                        const t0 = trail[i - 1];
+                        const t1 = trail[i];
+                        ctx.save();
+                        ctx.strokeStyle = `rgba(34, 211, 238, ${alpha})`;
+                        ctx.lineWidth = 1 + (i / trail.length) * 4;
+                        ctx.lineCap = 'round';
+                        ctx.beginPath();
+                        ctx.moveTo(pivotX + ropeLenPx * Math.sin(t0), pivotY + ropeLenPx * Math.cos(t0));
+                        ctx.lineTo(pivotX + ropeLenPx * Math.sin(t1), pivotY + ropeLenPx * Math.cos(t1));
+                        ctx.stroke();
+                        ctx.restore();
+                    }
+                }
+
+                // Angle arc indicator near pivot
+                if (Math.abs(state.theta) > 0.03) {
+                    const arcR = Math.min(48, ropeLenPx * 0.35);
+                    ctx.save();
+                    ctx.fillStyle = 'rgba(245, 158, 11, 0.12)';
+                    ctx.strokeStyle = 'rgba(245, 158, 11, 0.8)';
+                    ctx.lineWidth = 1.8;
+                    ctx.beginPath();
+                    ctx.moveTo(pivotX, pivotY);
+                    if (state.theta > 0) {
+                        ctx.arc(pivotX, pivotY, arcR, Math.PI / 2 - state.theta, Math.PI / 2);
+                    } else {
+                        ctx.arc(pivotX, pivotY, arcR, Math.PI / 2, Math.PI / 2 - state.theta);
+                    }
+                    ctx.closePath();
+                    ctx.fill();
+                    ctx.stroke();
+
+                    // Angle label
+                    const deg = (state.theta * 180) / Math.PI;
+                    const midA = Math.PI / 2 - state.theta / 2;
+                    ctx.fillStyle = '#fbbf24';
+                    ctx.font = 'bold 12px system-ui, sans-serif';
+                    ctx.textAlign = 'center';
+                    ctx.fillText(`${deg.toFixed(1)}°`, pivotX + Math.cos(midA) * (arcR + 18), pivotY + Math.sin(midA) * (arcR + 18));
+                    ctx.restore();
+                }
+
+                // Ceiling support bar
+                ctx.save();
+                ctx.fillStyle = '#1e293b';
+                ctx.strokeStyle = '#475569';
+                ctx.lineWidth = 2;
+                ctx.fillRect(pivotX - 90, pivotY - 14, 180, 14);
+                ctx.strokeRect(pivotX - 90, pivotY - 14, 180, 14);
+                // Hatching marks on ceiling
+                ctx.strokeStyle = '#64748b';
+                ctx.lineWidth = 1.5;
+                for (let x = pivotX - 80; x <= pivotX + 80; x += 16) {
+                    ctx.beginPath();
+                    ctx.moveTo(x, pivotY - 14);
+                    ctx.lineTo(x + 8, pivotY - 22);
+                    ctx.stroke();
+                }
+                ctx.restore();
+
+                // Pendulum Rod / String
+                ctx.save();
+                ctx.strokeStyle = '#e2e8f0';
+                ctx.lineWidth = 2.8;
+                ctx.beginPath();
+                ctx.moveTo(pivotX, pivotY);
+                ctx.lineTo(bobX, bobY);
+                ctx.stroke();
+                ctx.restore();
+
+                // Pivot Point
+                ctx.save();
+                ctx.fillStyle = '#0f172a';
+                ctx.strokeStyle = '#22d3ee';
+                ctx.lineWidth = 2.5;
+                ctx.beginPath();
+                ctx.arc(pivotX, pivotY, 6, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.stroke();
+                ctx.restore();
+
+                // Bob Shadow / Glow
+                ctx.save();
+                const grad = ctx.createRadialGradient(
+                    bobX - bobRadius * 0.3, bobY - bobRadius * 0.3, bobRadius * 0.15,
+                    bobX, bobY, bobRadius
+                );
+                grad.addColorStop(0, '#67e8f9');
+                grad.addColorStop(0.55, '#0891b2');
+                grad.addColorStop(1, '#0e415e');
+                ctx.shadowColor = isDragging ? 'rgba(245, 158, 11, 0.7)' : 'rgba(34, 211, 238, 0.45)';
+                ctx.shadowBlur = isDragging ? 22 : 14;
+                ctx.fillStyle = grad;
+                ctx.beginPath();
+                ctx.arc(bobX, bobY, bobRadius, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.shadowBlur = 0;
+                ctx.lineWidth = 2.5;
+                ctx.strokeStyle = isDragging ? '#fbbf24' : '#e0f2fe';
+                ctx.stroke();
+
+                // Mass label inside bob
+                ctx.fillStyle = '#ffffff';
+                ctx.font = 'bold 11px system-ui, sans-serif';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(`${params.m.toFixed(1)}`, bobX, bobY);
+                ctx.restore();
+
+                // Vectors: Velocity (v) and Tangential Restoring Acceleration/Force (F/a)
+                const { Ek, Ep, Et, v } = computeEnergies();
+                const tx = Math.cos(state.theta);
+                const ty = -Math.sin(state.theta);
+
+                if (toggleVel.checked && !isDragging) {
+                    const vScale = 18;
+                    drawArrow(bobX, bobY, bobX + tx * v * vScale, bobY + ty * v * vScale, '#10b981', 'v');
+                }
+
+                if (toggleAcc.checked) {
+                    const aTang = -params.g * Math.sin(state.theta);
+                    const aScale = 6.5;
+                    drawArrow(bobX, bobY, bobX + tx * aTang * aScale, bobY + ty * aTang * aScale, '#f59e0b', 'F/a');
+                }
+
+                // Update HUD (Energies & Telemetry)
+                updateHUD(Ek, Ep, Et, v);
+            }
+
+            // --- Update Energy Bars & Telemetry ---
+            function updateHUD(Ek, Ep, Et, v) {
+                const denom = Math.max(refMaxEnergy, Et, 0.01);
+                valEk.textContent = `${Ek.toFixed(2)} ჯ`;
+                valEp.textContent = `${Ep.toFixed(2)} ჯ`;
+                valEt.textContent = `${Et.toFixed(2)} ჯ`;
+
+                barEk.style.width = `${Math.min(100, (Ek / denom) * 100)}%`;
+                barEp.style.width = `${Math.min(100, (Ep / denom) * 100)}%`;
+                barEt.style.width = `${Math.min(100, (Et / denom) * 100)}%`;
+
+                if (params.b > 0.001) {
+                    energyStatus.textContent = 'ილევა (ჰაერის წინაღობა)';
+                    energyStatus.style.color = '#f59e0b';
+                    energyNote.textContent = 'მილევის გამო მექანიკური ენერგია თანდათან გარდაიქმნება სითბოდ.';
+                } else {
+                    energyStatus.textContent = 'მუდმივია (b = 0)';
+                    energyStatus.style.color = '#10b981';
+                    energyNote.textContent = 'როცა მილევა b = 0, სრული მექანიკური ენერგია უცვლელია.';
+                }
+
+                telT.textContent = state.t.toFixed(2);
+                telAngle.textContent = ((state.theta * 180) / Math.PI).toFixed(1);
+                telOmega.textContent = state.omega.toFixed(2);
+                telV.textContent = Math.abs(v).toFixed(2);
+
+                const T = 2 * Math.PI * Math.sqrt(params.L / params.g);
+                telPeriod.textContent = T.toFixed(2);
+            }
+
+            // --- Animation Loop ---
+            function animate(timestamp) {
+                if (lastTimestamp === null) lastTimestamp = timestamp;
+                const rawDt = Math.min(0.05, (timestamp - lastTimestamp) / 1000);
+                lastTimestamp = timestamp;
+
+                if (isPlaying && !isDragging) {
+                    const simDt = rawDt * (toggleSlow.checked ? 0.5 : 1.0);
+                    const subSteps = 6;
+                    const h = simDt / subSteps;
+                    for (let i = 0; i < subSteps; i++) {
+                        stepRK4(h);
+                    }
+                }
+
+                draw();
+                requestAnimationFrame(animate);
+            }
+
+            // --- Controls Sync & Reset ---
+            function syncLabels() {
+                params.L = parseFloat(sliderL.value);
+                params.m = parseFloat(sliderM.value);
+                params.theta0Deg = parseInt(sliderTheta0.value, 10);
+                params.g = parseFloat(sliderG.value);
+                params.b = parseFloat(sliderB.value);
+
+                lblL.textContent = params.L.toFixed(2);
+                lblM.textContent = params.m.toFixed(1);
+                lblTheta0.textContent = params.theta0Deg;
+                lblG.textContent = params.g.toFixed(2);
+                lblB.textContent = params.b.toFixed(2);
+
+                planetBtns.forEach(btn => {
+                    const gVal = parseFloat(btn.getAttribute('data-g'));
+                    btn.classList.toggle('active', Math.abs(params.g - gVal) < 0.02);
+                });
+            }
+
+            function resetSimulation() {
+                syncLabels();
+                state.theta = (params.theta0Deg * Math.PI) / 180;
+                state.omega = 0;
+                state.t = 0;
+                trail = [];
+                swingMin = state.theta;
+                swingMax = state.theta;
+                updateReferenceEnergy();
+                draw();
+            }
+
+            // --- Interactive Drag (Mouse & Touch) ---
+            function getPointerPos(evt) {
+                const rect = canvas.getBoundingClientRect();
+                const clientX = evt.touches ? evt.touches[0].clientX : evt.clientX;
+                const clientY = evt.touches ? evt.touches[0].clientY : evt.clientY;
+                return { x: clientX - rect.left, y: clientY - rect.top };
+            }
+
+            function handleDragStart(evt) {
+                const pos = getPointerPos(evt);
+                const ropeLenPx = params.L * pxPerMeter;
+                const bobX = pivotX + ropeLenPx * Math.sin(state.theta);
+                const bobY = pivotY + ropeLenPx * Math.cos(state.theta);
+                if (Math.hypot(pos.x - bobX, pos.y - bobY) <= bobRadius + 18) {
+                    isDragging = true;
+                    canvas.classList.add('dragging');
+                    trail = [];
+                    evt.preventDefault();
+                }
+            }
+
+            function handleDragMove(evt) {
+                if (!isDragging) return;
+                const pos = getPointerPos(evt);
+                const dx = pos.x - pivotX;
+                const dy = pos.y - pivotY;
+                let angle = Math.atan2(dx, dy);
+                const maxRad = (120 * Math.PI) / 180;
+                angle = Math.max(-maxRad, Math.min(maxRad, angle));
+
+                state.theta = angle;
+                state.omega = 0;
+                state.t = 0;
+                swingMin = Math.min(angle, -angle);
+                swingMax = Math.max(angle, -angle);
+
+                // Sync initial angle slider visually
+                params.theta0Deg = Math.round(Math.abs(angle * 180) / Math.PI);
+                sliderTheta0.value = Math.max(5, Math.min(120, params.theta0Deg));
+                lblTheta0.textContent = Math.abs(Math.round((angle * 180) / Math.PI));
+                updateReferenceEnergy();
+                draw();
+                evt.preventDefault();
+            }
+
+            function handleDragEnd() {
+                if (isDragging) {
+                    isDragging = false;
+                    canvas.classList.remove('dragging');
+                    isPlaying = true;
+                    lastTimestamp = null;
+                }
+            }
+
+            // Events
+            canvas.addEventListener('mousedown', handleDragStart);
+            window.addEventListener('mousemove', handleDragMove);
+            window.addEventListener('mouseup', handleDragEnd);
+
+            canvas.addEventListener('touchstart', handleDragStart, { passive: false });
+            window.addEventListener('touchmove', handleDragMove, { passive: false });
+            window.addEventListener('touchend', handleDragEnd);
+
+            sliderL.addEventListener('input', () => { syncLabels(); updateReferenceEnergy(); draw(); });
+            sliderM.addEventListener('input', () => { syncLabels(); updateReferenceEnergy(); draw(); });
+            sliderG.addEventListener('input', () => { syncLabels(); updateReferenceEnergy(); draw(); });
+            sliderB.addEventListener('input', () => { syncLabels(); draw(); });
+            sliderTheta0.addEventListener('input', resetSimulation);
+
+            planetBtns.forEach(btn => {
+                btn.addEventListener('click', () => {
+                    sliderG.value = btn.getAttribute('data-g');
+                    syncLabels();
+                    updateReferenceEnergy();
+                    draw();
+                });
+            });
+
+            btnPlay.addEventListener('click', () => { isPlaying = true; lastTimestamp = null; });
+            btnPause.addEventListener('click', () => { isPlaying = false; });
+            btnReset.addEventListener('click', resetSimulation);
+
+            window.addEventListener('resize', resizeCanvas);
+
+            // Start on load
+            window.onload = function () {
+                syncLabels();
+                updateReferenceEnergy();
+                resizeCanvas();
+                requestAnimationFrame(animate);
+            };
+        })();
+    </script>
+</body>
+</html>
