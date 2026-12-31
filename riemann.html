@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="ka">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Gela's MAP — უსასრულოდ მცირეთა შეკრება (რიმანის ჯამი)</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #1e293b;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --rect: rgba(56, 189, 248, 0.34);
+      --active: #f97316;
+      --curve: #22c55e;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-height: 100vh;
+      padding: 20px;
+      gap: 16px;
+    }
+    h1 { margin: 0; font-size: 1.5rem; text-align: center; }
+    .subtitle { color: var(--muted); font-size: 0.95rem; text-align: center; max-width: 900px; }
+    .card {
+      width: 100%;
+      max-width: 980px;
+      background: var(--panel);
+      border-radius: 14px;
+      padding: 16px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
+    }
+    canvas {
+      width: 100%;
+      height: 360px;
+      display: block;
+      background: #020617;
+      border-radius: 10px;
+    }
+    .controls {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(195px, 1fr));
+      gap: 14px;
+      margin-top: 14px;
+    }
+    label {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 0.9rem;
+      color: var(--muted);
+    }
+    label span strong { color: var(--text); }
+    select {
+      padding: 7px 10px;
+      border-radius: 8px;
+      background: #0f172a;
+      color: #f8fafc;
+      border: 1px solid #334155;
+      font-size: 0.9rem;
+    }
+    .readout {
+      margin-top: 12px;
+      font-size: 0.92rem;
+      color: var(--muted);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 18px;
+    }
+    .readout strong { color: var(--accent); }
+    .readout .exact { color: var(--curve); }
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 14px;
+      align-items: center;
+    }
+    button {
+      background: var(--accent);
+      color: #0f172a;
+      border: none;
+      padding: 9px 16px;
+      border-radius: 8px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button.secondary {
+      background: #334155;
+      color: var(--text);
+    }
+    a.nav {
+      color: var(--accent);
+      text-decoration: none;
+      font-size: 0.92rem;
+    }
+  </style>
+</head>
+<body>
+  <h1>უსასრულოდ მცირეთა შეკრება (რიმანის ჯამი)</h1>
+  <div class="subtitle">
+    S<sub>n</sub> = Σ f(x<sub>i</sub>*) · Δx &nbsp;→&nbsp; ∫<sub>a</sub><sup>b</sup> f(x) dx &nbsp;როცა &nbsp;Δx → 0 (n → ∞)
+  </div>
+
+  <div class="card">
+    <canvas id="riemannCanvas" width="940" height="360"></canvas>
+
+    <div class="controls">
+      <label>
+        <span>ფუნქცია f(x):</span>
+        <select id="fnSelect">
+          <option value="parabola">f(x) = x² + 0.5</option>
+          <option value="sin">f(x) = sin(x) + 1.2</option>
+          <option value="exp">f(x) = 0.35 · e^(0.8x)</option>
+          <option value="cubic">f(x) = 0.25x³ − 0.4x + 2.2</option>
+        </select>
+      </label>
+      <label>
+        <span>მეთოდი:</span>
+        <select id="methodSelect">
+          <option value="mid">შუა წერტილი (Midpoint)</option>
+          <option value="left">მარცხენა (Left)</option>
+          <option value="right">მარჯვენა (Right)</option>
+          <option value="trap">ტრაპეციული (Trapezoid)</option>
+        </select>
+      </label>
+      <label>
+        <span>დაყოფების რაოდენობა (n): <strong id="nVal">8</strong></span>
+        <input id="nSlider" type="range" min="1" max="120" step="1" value="8" />
+      </label>
+      <label>
+        <span>შუალედი [a, b]: <strong id="rangeVal">[0.0, 3.0]</strong></span>
+        <input id="bSlider" type="range" min="1.5" max="4.5" step="0.5" value="3.0" />
+      </label>
+    </div>
+
+    <div class="readout">
+      <span>Δx = <strong id="dxLabel">0.375</strong></span>
+      <span>რიმანის ჯამი S<sub>n</sub>: <strong id="sumLabel">0.0000</strong></span>
+      <span>ზუსტი ინტეგრალი: <strong class="exact" id="exactLabel">0.0000</strong></span>
+      <span>ცდომილება |S<sub>n</sub> − I|: <strong id="errLabel">0.0000</strong></span>
+    </div>
+
+    <div class="actions">
+      <button id="animateBtn">
