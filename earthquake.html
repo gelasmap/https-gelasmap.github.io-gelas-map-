@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="ka">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Gela's MAP — მიწისძვრის ქცევის სიმულაცია (Stick-Slip)</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #1e293b;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --quake: #ef4444;
+      --stick: #f59e0b;
+      --ok: #22c55e;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-height: 100vh;
+      padding: 20px;
+      gap: 16px;
+    }
+    h1 { margin: 0; font-size: 1.5rem; text-align: center; }
+    .subtitle { color: var(--muted); font-size: 0.95rem; text-align: center; max-width: 880px; }
+    .card {
+      width: 100%;
+      max-width: 980px;
+      background: var(--panel);
+      border-radius: 14px;
+      padding: 16px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
+    }
+    canvas {
+      width: 100%;
+      display: block;
+      background: #020617;
+      border-radius: 10px;
+    }
+    #faultCanvas { height: 220px; }
+    #seisCanvas { height: 220px; margin-top: 12px; }
+    .controls {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 14px;
+      margin-top: 14px;
+    }
+    label {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 0.9rem;
+      color: var(--muted);
+    }
+    label span strong { color: var(--text); }
+    .readout {
+      margin-top: 12px;
+      font-size: 0.92rem;
+      color: var(--muted);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 18px;
+    }
+    .readout strong { color: var(--accent); }
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 14px;
+      align-items: center;
+    }
+    button {
+      background: var(--accent);
+      color: #0f172a;
+      border: none;
+      padding: 9px 16px;
+      border-radius: 8px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button.secondary {
+      background: #334155;
+      color: var(--text);
+    }
+    button.danger {
+      background: var(--quake);
+      color: #fff;
+    }
+    a.nav {
+      color: var(--accent);
+      text-decoration: none;
+      font-size: 0.92rem;
+    }
+  </style>
+</head>
+<body>
+  <h1>მიწისძვრის ქცევა — Burridge–Knopoff / Stick-Slip მოდელი</h1>
+  <div class="subtitle">
+    ტექტონიკური დატვირთვის დაგროვება ზამბარებში, ხახუნის ჩავარდნა და სრიალის ტალღა (სეისმოგრამა ქვემოთ)
+  </div>
+
+  <div class="card">
+    <canvas id="faultCanvas" width="940" height="220"></canvas>
+    <canvas id="seisCanvas" width="940" height="220"></canvas>
+
+    <div class="controls">
+      <label>
+        <span>ფირფიტის სიჩქარე (v<sub>load</sub>): <strong id="vVal">0.45</strong></span>
+        <input id="vSlider" type="range" min="0.10" max="1.60" step="0.05" value="0.45" />
+      </label>
+      <label>
+        <span>კავშირის სიხისტე (k<sub>c</sub>): <strong id="kcVal">3.0</strong></span>
+        <input id="kcSlider" type="range" min="0.5" max="9.0" step="0.25" value="3.0" />
+      </label>
+      <label>
+        <span>ხახუნის სხვაობა (Δμ): <strong id="muVal">0.55</strong></span>
+        <input id="muSlider" type="range" min="0.15" max="1.20" step="0.05" value="0.55" />
+      </label>
+      <label>
+        <span>მილევა (γ): <strong id="dampVal">0.60</strong></span>
+        <input id="dampSlider" type="range" min="0.10" max="2.50" step="0.05" value="0.60" />
+      </label>
+    </div>
+
+    <div class="readout">
+      <span>მდგომარეობა: <strong id="stateLabel">დაგროვება (Stick)</strong></span>
+      <span>ბიძგების რაოდენობა: <strong id="eventCount">0</strong></span>
+      <span>მაქს. სრიალი (ბოლო): <strong id="lastSlip">0.00</strong></span>
+    </div>
+
+    <div class="actions">
+      <button id="toggleBtn">პაუზა</button>
+      <button id="nudgeBtn" class="danger">ხელოვნური ბიძგი (Perturbation)</button>
+      <button id="resetBtn" class="secondary">რესეტი</button>
+      <a class="nav" href="index.html">← სხეულის გასროლა</a>
+      <a class="nav" href="pendulum.html">← ქანქარა</a>
+      <a class="nav" href="waves.html">← მდგარი ტალღები</a>
+      <a class="nav" href="oscillator.html">← ჰარმონიული რხევა</a>
+      <a class="nav" href="diffusion.html">← დიფუზია</a>
+      <a class="nav" href="doppler.html">← დოპლერი</a>
+    </div>
+  </div>
+
+  <script>
+    const faultCanvas = document.getElementById("faultCanvas");
+    const seisCanvas = document.getElementById("seisCanvas");
+    const fCtx = faultCanvas.getContext("2d");
+    const sCtx = seisCanvas.getContext("2d");
+
+    const vSlider = document.getElementById("vSlider");
+    const kcSlider = document.getElementById("kcSlider");
+    const muSlider = document.getElementById("muSlider");
+    const dampSlider = document.getElementById("dampSlider");
+
+    const vVal = document.getElementById("vVal");
+    const kcVal = document.getElementById("kcVal");
+    const muVal = document.getElementById("muVal");
+    const dampVal = document.getElementById("dampVal");
+
+    const stateLabel = document.getElementById("stateLabel");
+    const eventCountEl = document.getElementById("eventCount");
+    const lastSlipEl = document.getElementById("lastSlip");
+
+    const toggleBtn = document.getElementById("toggleBtn");
+    const nudgeBtn = document.getElementById("nudgeBtn");
+    const resetBtn = document.getElementById("resetBtn");
+
+    const N = 18;
+    const kp = 1.4; // დამტვირთავი ზამბარის სიხისტე
+    const muStaticBase = 1.0;
+
+    let running = true;
+    let beltOffset = 0;
+    let u = new Array(N).fill(0);
+    let vel = new Array(N).fill(0);
+    let muStatic = new Array(N).fill(muStaticBase);
+    let slipHistory = [];
+    const maxSeis = 420;
+
+    let eventCount = 0;
+    let inEvent = false;
+    let eventPeakSlip = 0;
+    let lastSlip = 0;
+
+    function resetModel() {
+      beltOffset = 0;
+      u = new Array(N).fill(0).map((_, i) => 0.08 * Math.sin(i * 0.5));
+      vel = new Array(N).fill(0);
+      muStatic = new Array(N).fill(muStaticBase).map((_, i) => muStaticBase + 0.12 * Math.sin(i * 1.1));
+      slipHistory = [];
+      eventCount = 0;
+      inEvent = false;
+      eventPeakSlip = 0;
+      lastSlip = 0;
+      eventCountEl.textContent = "0";
+      lastSlipEl.textContent = "0.00";
+    }
+
+    toggleBtn.addEventListener("click", () => {
+      running = !running;
+      toggleBtn.textContent = running ? "პაუზა" : "გაშვება";
+    });
+
+    nudgeBtn.addEventListener("click", () => {
+      const mid = Math.floor(N / 2);
+      for (let i = mid - 2; i <= mid + 2; i++) {
+        if (i >= 0 && i < N) {
+          u[i] += 0.45;
+          vel[i] += 1.4;
+        }
+      }
+    });
+
+    resetBtn.addEventListener("click", resetModel);
+
+    function stepPhysics(vLoad, kc, dMu, gamma, dt) {
+      beltOffset += vLoad * dt;
+      const muKinetic = Math.max(0.15, muStaticBase - dMu);
+
+      let maxVel = 0;
+      let totalSlip = 0;
+
+      for (let i = 0; i < N; i++) {
+        const left = i > 0 ? u[i - 1] - u[i] : 0;
+        const right = i < N - 1 ? u[i + 1] - u[i] : 0;
+        const springForce = kc * (left + right) + kp * (beltOffset - u[i]);
+
+        const isSlipping = Math.abs(vel[i]) > 0.03 || Math.abs(springForce) > muStatic[i];
+        let fFriction = 0;
+
+        if (isSlipping) {
+          const sign = vel[i] >= 0 ? 1 : -1;
+          fFriction = -sign * muKinetic;
+        } else {
+          fFriction = -springForce;
+          vel[i] = 0;
+        }
+
+        const acc = springForce + fFriction - gamma * vel[i];
+        vel[i] += acc * dt;
+        u[i] += vel[i] * dt;
+
+        const absV = Math.abs(vel[i]);
+        if (absV > maxVel) maxVel = absV;
+        totalSlip += absV;
+      }
+
+      if (maxVel > 0.65) {
+        if (!inEvent) {
+          inEvent = true;
+          eventCount++;
+          eventPeakSlip = 0;
+          eventCountEl.textContent = String(eventCount);
+        }
+        eventPeakSlip = Math.max(eventPeakSlip, maxVel);
+        lastSlip = eventPeakSlip;
+        lastSlipEl.textContent = lastSlip.toFixed(2);
+        stateLabel.textContent = "რღვევა / სრიალი (Slip)";
+        stateLabel.style.color = "#ef4444";
+      } else {
+        inEvent = false;
+        stateLabel.textContent = "დაგროვება (Stick)";
+        stateLabel.style.color = "#f59e0b";
+      }
+
+      slipHistory.push(totalSlip / N);
+      if (slipHistory.length > maxSeis) slipHistory.shift();
+    }
+
+    function render() {
+      const vLoad = Number(vSlider.value);
+      const kc = Number(kcSlider.value);
+      const dMu = Number(muSlider.value);
+      const gamma = Number(dampSlider.value);
+
+      vVal.textContent = vLoad.toFixed(2);
+      kcVal.textContent = kc.toFixed(2);
+      muVal.textContent = dMu.toFixed(2);
+      dampVal.textContent = gamma.toFixed(2);
+
+      if (running) {
+        const sub = 6;
+        const dt = 0.016 / sub;
+        for (let s = 0; s < sub; s++) {
+          stepPhysics(vLoad, kc, dMu, gamma, dt);
+        }
+      }
+
+      // 1. რღვევის ზონის ბლოკები
+      const fw = faultCanvas.width;
+      const fh = faultCanvas.height;
+      fCtx.clearRect(0, 0, fw, fh);
+
+      // მოძრავი ფირფიტის ზოლი
+      fCtx.fillStyle = "#172554";
+      fCtx.fillRect(20, 26, fw - 40, 28);
+      fCtx.fillStyle = "#93c5fd";
+      fCtx.font = "12px system-ui, sans-serif";
+      fCtx.fillText("მოძრავი ტექტონიკური ფირფიტა (დატვირთვა)", 32, 45);
+
+      const padX = 56;
+      const spacing = (fw - padX * 2) / (N - 1);
+      const blockY = 122;
+      const scaleU = 38;
+
+      // ზამბარები ბლოკებს შორის
+      fCtx.strokeStyle = "#64748b";
+      fCtx.lineWidth = 2;
+      for (let i = 0; i < N; i++) {
+        const x0 = padX + i * spacing;
+        const xi = x0 + u[i] * scaleU;
+
+        // ვერტიკალური დამტვირთავი ზამბარა
+        fCtx.beginPath();
+        fCtx.moveTo(x0, 54);
+        fCtx.lineTo(xi, blockY);
+        fCtx.stroke();
+
+        // ჰორიზონტალური კავშირი
+        if (i < N - 1) {
+          const xNext = padX + (i + 1) * spacing + u[i + 1] * scaleU;
+          fCtx.beginPath();
+          fCtx.moveTo(xi, blockY + 18);
+          fCtx.lineTo(xNext, blockY + 18);
+          fCtx.stroke();
+        }
+      }
+
+      // ბლოკები
+      for (let i = 0; i < N; i++) {
+        const x0 = padX + i * spacing;
+        const xi = x0 + u[i] * scaleU;
+        const slipping = Math.abs(vel[i]) > 0.45;
+
+        fCtx.fillStyle = slipping ? "#ef4444" : "#f59e0b";
+        fCtx.fillRect(xi - 13, blockY, 26, 36);
+        fCtx.strokeStyle = "#0f172a";
+        fCtx.strokeRect(xi - 13, blockY, 26, 36);
+      }
+
+      // ხახუნის ზედაპირი
+      fCtx.strokeStyle = "#475569";
+      fCtx.beginPath();
+      fCtx.moveTo(16, blockY + 42);
+      fCtx.lineTo(fw - 16, blockY + 42);
+      fCtx.stroke();
+
+      // 2. სეისმოგრამა (სრიალის ინტენსივობა)
+      const sw = seisCanvas.width;
+      const sh = seisCanvas.height;
+      sCtx.clearRect(0, 0, sw, sh);
+
+      sCtx.fillStyle = "#94a3b8";
+      sCtx.font = "12px system-ui, sans-serif";
+      sCtx.fillText("სეისმური აქტივობა (საშუალო სრიალის სიჩქარე)", 16, 22);
+
+      sCtx.strokeStyle = "#334155";
+      sCtx.beginPath();
+      sCtx.moveTo(16, sh - 26);
+      sCtx.lineTo(sw - 16, sh - 26);
+      sCtx.stroke();
+
+      if (slipHistory.length > 1) {
+        sCtx.strokeStyle = "#38bdf8";
+        sCtx.lineWidth = 2;
+        sCtx.beginPath();
+        slipHistory.forEach((val, idx) => {
+          const px = 16 + (idx / maxSeis) * (sw - 32);
+          const py = sh - 26 - Math.min(sh - 56, val * 140);
+          if (idx === 0) sCtx.moveTo(px, py);
+          else sCtx.lineTo(px, py);
+        });
+        sCtx.stroke();
+      }
+
+      requestAnimationFrame(render);
+    }
+
+    resetModel();
+    render();
+  </script>
+</body>
+</html>
